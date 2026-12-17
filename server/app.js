@@ -7,6 +7,7 @@ import { managerRouter } from './routes/manager.js';
 import { dayRouter } from './routes/day.js';
 import { countsRouter } from './routes/counts.js';
 import { inovaRouter } from './routes/inova.js';
+import { painelRouter } from './routes/painel.js';
 import { diskPhotoStore, blobPhotoStore } from './lib/photos.js';
 
 /**
@@ -24,6 +25,7 @@ export function createApp({
     : diskPhotoStore(config.uploadsDir),
   trustProxy = config.onVercel ? 1 : 'loopback',
   now = () => new Date(),
+  painelKey = config.painelKey,
 }) {
   if (!sessionSecret || sessionSecret.length < 32) {
     throw new Error('SESSION_SECRET precisa ter pelo menos 32 caracteres.');
@@ -52,6 +54,7 @@ export function createApp({
   app.use('/api/manager', managerRouter());
   app.use('/api/counts', countsRouter());
   app.use('/api/inova', inovaRouter());
+  app.use('/api/painel', painelRouter({ chave: painelKey }));
   app.use('/api', (req, res) => sendError(res, 404, 'not_found', 'Rota não encontrada.'));
 
   app.use(express.static(publicDir, { index: 'index.html' }));

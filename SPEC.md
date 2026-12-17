@@ -38,6 +38,8 @@ a API só responde `/api/me`, `/api/auth/change-pin` e `/api/auth/logout`.
 - **Tarefa de contagem** (`auto = 'count'`, migração 7): tarefa do checklist que mostra as partes da contagem em
   andamento e fica feita enquanto a pessoa tiver contado pelo menos uma parte naquele dia. Sem contagem em andamento,
   é marcada à mão. Não pede foto.
+- **Resumo para o painel da Selma** (`/api/painel/resumo`, 17/12): rota sem sessão, protegida pela variável
+  `PAINEL_CHAVE`, lida pelo dashboard externo da Selma. Só agregados (contagem, equipe do dia, adesão 30d).
 - Expediente de segunda a sábado (`dias_expediente = 1,2,3,4,5,6`).
 - Faixas: Ouro ≥ 95%, Prata 88–94%, Bronze 80–87%, Abaixo < 80%. Só cálculo e exibição.
 - Snapshot congelado no primeiro registro do dia. Editar o checklist cria nova versão; o dia de hoje ainda vazio

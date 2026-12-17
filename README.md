@@ -40,6 +40,10 @@ dois funcionários e tarefas com responsável.
 - **Bônus da semana.** Para quem tem a contagem guiada, o painel mostra a semana (segunda a sábado): ganha o valor
   (padrão R$ 25) quem fizer os pontos da semana (padrão 540, 90% de 6 × 100) e completar a lista em pelo menos
   5 dias. Os três números ficam em Ajustes.
+- **Resumo para o painel da Selma.** Com `PAINEL_CHAVE` definida, `GET /api/painel/resumo` devolve o andamento da
+  contagem (partes feitas, última e próxima parte, anotação de onde parou, partes por pessoa, dias úteis parada,
+  previsão de fim), as contagens terminadas e o dia de hoje de cada funcionário com a adesão de 30 dias. Sem PIN,
+  foto ou sessão. É o que o dashboard da Selma lê a cada 15 minutos.
 - **Equipe.** Em Gestão → Ajustes → Funcionários, a gerência troca o nome de cada um e define um PIN
   provisório quando alguém esquece o seu.
 
@@ -96,6 +100,7 @@ Abra `http://localhost:3000`. Para testar no celular, use `http://IP-DA-MAQUINA:
 | `TURSO_AUTH_TOKEN` | na Vercel | Token de acesso ao banco do Turso. |
 | `BLOB_STORE_ID` ou `BLOB_READ_WRITE_TOKEN` | na Vercel | Criadas sozinhas ao conectar um Vercel Blob ao projeto (a primeira usa OIDC). Sem nenhuma, as fotos ficam em `DATA_DIR/uploads`. |
 | `TZ` | não | Use `America/Manaus`. O código já calcula datas nesse fuso de qualquer jeito. |
+| `PAINEL_CHAVE` | não | Liga `GET /api/painel/resumo`, lido pelo painel da Selma (dashboard externo) com a mesma chave em `X-Painel-Chave`. Devolve só números agregados da contagem de estoque e das tarefas do dia. Em branco, a rota responde 503. |
 
 ## Seed
 

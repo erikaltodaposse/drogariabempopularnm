@@ -311,6 +311,20 @@ export function dashboardView({ today }) {
     return `${sorted[0].name} está à frente em ${label}: ${pct(sorted[0].ratio)} contra ${pct(sorted[1].ratio)}.`;
   }
 
+  /** Bônus da semana da contagem guiada do Inova: como está a semana atual e se a passada ganhou. */
+  function weekBonusLine({ current: c, last }) {
+    const missing = [
+      c.points_left > 0 && `${c.points_left} pts`,
+      c.lists_left > 0 && `${c.lists_left} ${c.lists_left === 1 ? 'dia de lista completa' : 'dias de lista completa'}`,
+    ].filter(Boolean);
+    return h('div', { class: 'week-bonus' },
+      h('p', { class: `bonus-line${c.achieved ? ' ok' : ''}` }, c.achieved
+        ? `Bônus da semana garantido: ${formatMoney(c.value)}`
+        : `Bônus da semana (${formatMoney(c.value)}): faltam ${missing.join(' e ')}`),
+      h('p', { class: 'muted flush' }, `Semana: ${c.points} de ${c.target} pts · lista completa em ${c.full_lists} de ${c.count_days} dias`),
+      h('p', { class: 'muted flush' }, `Semana passada: ${last.achieved ? `ganhou ${formatMoney(last.value)}` : 'não ganhou'} (${last.points} pts, ${last.full_lists} ${last.full_lists === 1 ? 'lista completa' : 'listas completas'})`));
+  }
+
   function renderTeam(data) {
     const title = h('h2', { id: 'team-title' }, 'Equipe lado a lado');
     if (!data.team.length) {
@@ -342,6 +356,7 @@ export function dashboardView({ today }) {
           s.missing_workdays > 0 && h('li', {}, `${s.missing_workdays} ${s.missing_workdays === 1 ? 'dia' : 'dias'} sem registro`),
           data.bonus_base > 0 && h('li', {}, `Bônus estimado: ${formatMoney(s.bonus_value)}`),
           worst && h('li', {}, `Mais esquece: ${worst.task} (${worst.missed}×)`)),
+        t.week_bonus && weekBonusLine(t.week_bonus),
       );
     };
 

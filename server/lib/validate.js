@@ -1,6 +1,6 @@
 // Validação das entradas da gestora. Cada função devolve { value } ou { error } com mensagem em português.
 
-const AUTO_KINDS = ['close', 'count'];
+const AUTO_KINDS = ['close', 'count', 'inova'];
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function text(value, { max, required = true }) {
@@ -49,6 +49,7 @@ export function parseChecklist(body, employeeIds = null) {
       if (auto === 'check_in' || auto === 'check_out') return { error: 'O registro de entrada e saída saiu do app. Apague esta tarefa.' };
       if (auto !== null && !AUTO_KINDS.includes(auto)) return { error: `Tipo automático inválido na ${where}.` };
       if (auto === 'close' && seenAuto.has(auto)) return { error: 'A tarefa de fechar o dia só pode aparecer uma vez.' };
+      if (auto === 'inova' && seenAuto.has(auto)) return { error: 'A contagem guiada do Inova só pode aparecer uma vez no dia.' };
       if (auto) seenAuto.add(auto);
       const assignee = t.assignee == null || t.assignee === '' ? null : int(t.assignee, 1, Number.MAX_SAFE_INTEGER);
       if (assignee === null && t.assignee != null && t.assignee !== '') return { error: `Responsável inválido na ${where}.` };
@@ -57,8 +58,8 @@ export function parseChecklist(body, employeeIds = null) {
       }
       // Fechar o dia vale para todos: cada um fecha o seu.
       if (auto === 'close' && assignee !== null) return { error: 'Fechar o dia é de todos os funcionários.' };
-      // A contagem de estoque se marca sozinha ao contar uma parte: não tem como pedir foto.
-      const photo = auto === 'count' ? false : Boolean(t.requires_photo);
+      // As contagens se marcam sozinhas (parte contada, produtos contados): não têm como pedir foto.
+      const photo = auto === 'count' || auto === 'inova' ? false : Boolean(t.requires_photo);
       tasks.push({ text: taskText, points, requires_photo: photo, auto, due_time: dueTime, assignee });
     }
     sections.push({ title, subtitle: subtitle || null, tasks });
@@ -97,6 +98,23 @@ export function parseSettings(body) {
       return { error: 'O bônus-base precisa ser um valor de 0 a 1.000.000.' };
     }
     out.bonus_base = String(Math.round(n * 100) / 100);
+  }
+  if ('bonus_semana_valor' in body) {
+    const n = typeof body.bonus_semana_valor === 'string' ? Number(body.bonus_semana_valor.replace(',', '.')) : body.bonus_semana_valor;
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 1e6) {
+      return { error: 'O bônus da semana precisa ser um valor de 0 a 1.000.000.' };
+    }
+    out.bonus_semana_valor = String(Math.round(n * 100) / 100);
+  }
+  if ('bonus_semana_pontos' in body) {
+    const v = int(body.bonus_semana_pontos, 1, 100000);
+    if (v === null) return { error: 'A meta da semana precisa ser um número inteiro de 1 a 100000.' };
+    out.bonus_semana_pontos = String(v);
+  }
+  if ('bonus_semana_dias_contagem' in body) {
+    const v = int(body.bonus_semana_dias_contagem, 0, 7);
+    if (v === null) return { error: 'Os dias de contagem da semana precisam ser de 0 a 7.' };
+    out.bonus_semana_dias_contagem = String(v);
   }
   if ('nome_loja' in body) {
     const v = text(body.nome_loja, { max: 80 });

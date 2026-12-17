@@ -1,6 +1,6 @@
 // Acesso ao banco para checklist, configurações e registros do dia.
 import { buildSnapshot, canRewriteSnapshot, isDayEmpty, snapshotTasks, RETIRED_AUTO } from './snapshot.js';
-import { dayPoints } from './points.js';
+import { dayPoints, taskEarned } from './points.js';
 import { nowISO, weekdayOf, timeKey, minutesOf } from './date.js';
 
 // Tarefa feita mais de 15 minutos depois do horário conta como atrasada. Não perde pontos.
@@ -15,6 +15,11 @@ export async function getSettings(db) {
     shiftStart: raw.turno_inicio || '08:00',
     shiftEnd: raw.turno_fim || '18:00',
     storeName: raw.nome_loja || 'Drogaria Bem Popular',
+    weekBonus: {
+      value: Number(raw.bonus_semana_valor ?? 25),
+      target: Number(raw.bonus_semana_pontos ?? 540),
+      countDays: Number(raw.bonus_semana_dias_contagem ?? 5),
+    },
     workdays: (raw.dias_expediente ?? '1,2,3,4,5')
       .split(',')
       .map((d) => Number(d.trim()))
@@ -164,9 +169,10 @@ export async function dayView(db, day, settings) {
           done_at: check?.done_at ?? null,
           late: isLateDone(task.due_time, check?.done_at),
           has_photo: Boolean(check?.photo_path),
+          earned: check ? taskEarned(task, check.points) : 0,
         };
       }),
     })),
-    points: { ...dayPoints(snapshot, checks.map((c) => c.task_id)), meta: settings.meta },
+    points: { ...dayPoints(snapshot, checks), meta: settings.meta },
   };
 }

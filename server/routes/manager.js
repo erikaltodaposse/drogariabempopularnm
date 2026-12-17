@@ -8,6 +8,7 @@ import { loadDayRows, summarize, failureRanking, historyRow, dayStats } from '..
 import { daysCsv, buildBackup } from '../lib/export.js';
 import { DEFAULT_CLEANING_FOCUS, defaultSectionsFor } from '../lib/defaults.js';
 import { parseChecklist, parseWeekdayList, parseSettings } from '../lib/validate.js';
+import { weekBonusFor } from './inova.js';
 
 async function templateResponse(db, weekday) {
   const t = await loadTemplate(db, weekday);
@@ -39,6 +40,9 @@ async function settingsResponse(db) {
     bonus_base: Number(s.raw.bonus_base) || 0,
     nome_loja: s.storeName,
     dias_expediente: s.workdays,
+    bonus_semana_valor: s.weekBonus.value,
+    bonus_semana_pontos: s.weekBonus.target,
+    bonus_semana_dias_contagem: s.weekBonus.countDays,
   };
 }
 
@@ -152,6 +156,8 @@ export function managerRouter() {
         today: todayRow
           ? { ...historyRow(todayRow, q), points: dayStats(todayRow).earned }
           : null,
+        // Bônus semanal da contagem guiada do Inova; null para quem não tem essa tarefa.
+        week_bonus: await weekBonusFor(q.db, emp.id, q.today, q.settings),
       });
     }
     res.json({ period: { from: q.from, to: q.to, today: q.today }, meta: q.settings.meta, bonus_base: bonusBase, team });

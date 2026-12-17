@@ -146,7 +146,7 @@ export function checklistEditor({ setGuard }) {
     const points = h('input', { type: 'number', inputmode: 'numeric', min: '0', max: '1000', step: '1', value: String(task.points), id: nextId() });
     points.addEventListener('input', () => { task.points = points.value === '' ? '' : Number(points.value); markDirty(); });
 
-    const photo = h('input', { type: 'checkbox', id: nextId(), checked: task.requires_photo, disabled: task.auto === 'count' });
+    const photo = h('input', { type: 'checkbox', id: nextId(), checked: task.requires_photo, disabled: task.auto === 'count' || task.auto === 'inova' });
     photo.addEventListener('change', () => { task.requires_photo = photo.checked; markDirty(); });
 
     // Tarefa de contagem: mostra as partes da contagem em andamento e se marca quando a pessoa conta uma.
@@ -154,6 +154,15 @@ export function checklistEditor({ setGuard }) {
     count.addEventListener('change', () => {
       task.auto = count.checked ? 'count' : null;
       if (count.checked) task.requires_photo = false;
+      markDirty();
+      render();
+    });
+
+    // Contagem guiada do Inova: lista diária de produtos escolhidos pelos dados do Inova, contada às cegas.
+    const inova = h('input', { type: 'checkbox', id: nextId(), checked: task.auto === 'inova' });
+    inova.addEventListener('change', () => {
+      task.auto = inova.checked ? 'inova' : null;
+      if (inova.checked) task.requires_photo = false;
       markDirty();
       render();
     });
@@ -176,7 +185,10 @@ export function checklistEditor({ setGuard }) {
         h('div', { class: 'field field-inline' }, h('label', { for: due.id }, 'Horário'), due),
         h('div', { class: 'check-field' }, photo, h('label', { for: photo.id }, 'Exige foto')),
       ),
-      task.auto !== 'close' && h('div', { class: 'check-field' }, count, h('label', { for: count.id }, 'É a contagem de estoque')),
+      task.auto !== 'close' && task.auto !== 'inova' && h('div', { class: 'check-field' }, count, h('label', { for: count.id }, 'É a contagem de estoque')),
+      task.auto !== 'close' && task.auto !== 'count' && h('div', { class: 'check-field' }, inova, h('label', { for: inova.id }, 'É a contagem guiada do Inova (15 produtos)')),
+      task.auto === 'inova' && h('p', { class: 'field-hint' },
+        'Todo dia a pessoa recebe 15 produtos escolhidos pelos dados do Inova e digita quanto achou, sem ver o número do sistema. Os pontos vêm pela parte da lista contada. Sem dados do Inova importados, é marcada à mão.'),
       task.auto === 'count' && h('p', { class: 'field-hint' },
         'As partes da contagem aparecem dentro desta tarefa, e ela se marca sozinha quando a pessoa conta uma parte no dia. Sem contagem em andamento, é marcada à mão.'),
       h(

@@ -26,6 +26,15 @@ export function settingsEditor({ setGuard }) {
       ),
       input('bonus_base', 'Bônus-base (R$)', { type: 'text', inputmode: 'decimal', value: String(s.bonus_base).replace('.', ',') },
         'Ouro paga 100%, Prata 75% e Bronze 50% deste valor. Deixe 0 enquanto não houver bônus.'),
+      h('h3', { class: 'sub-title' }, 'Bônus da semana (contagem guiada do Inova)'),
+      h('p', { class: 'field-hint' }, 'Vale para quem tem a contagem guiada do Inova no checklist. Ganha quem fizer os pontos da semana e contar a lista inteira no número de dias pedido.'),
+      h(
+        'div',
+        { class: 'edit-row' },
+        input('bonus_semana_valor', 'Valor (R$)', { type: 'text', inputmode: 'decimal', value: String(s.bonus_semana_valor).replace('.', ',') }),
+        input('bonus_semana_pontos', 'Pontos na semana', { type: 'number', inputmode: 'numeric', min: '1', max: '100000', step: '1', value: String(s.bonus_semana_pontos) }),
+        input('bonus_semana_dias_contagem', 'Dias com a lista completa', { type: 'number', inputmode: 'numeric', min: '0', max: '7', step: '1', value: String(s.bonus_semana_dias_contagem) }),
+      ),
       h(
         'fieldset',
         { class: 'apply' },
@@ -51,6 +60,9 @@ export function settingsEditor({ setGuard }) {
       turno_inicio: form.turno_inicio.value,
       turno_fim: form.turno_fim.value,
       bonus_base: form.bonus_base.value.trim() || '0',
+      bonus_semana_valor: form.bonus_semana_valor.value.trim() || '0',
+      bonus_semana_pontos: Number(form.bonus_semana_pontos.value),
+      bonus_semana_dias_contagem: Number(form.bonus_semana_dias_contagem.value),
       dias_expediente: [...form.querySelectorAll('input[name=dias]:checked')].map((el) => Number(el.value)),
     };
     try {

@@ -9,6 +9,11 @@ export const DEFAULT_SETTINGS = {
   nome_loja: 'Drogaria Bem Popular',
   // Dias da semana com expediente (0 = domingo). A drogaria abre de segunda a sábado.
   dias_expediente: '1,2,3,4,5,6',
+  // Bônus semanal de quem tem a contagem guiada do Inova (pedido do Erik, 17/12): R$ 25 se fizer 540 pontos
+  // na semana (90% de 6 × 100) e contar a lista inteira em pelo menos 5 dos 6 dias.
+  bonus_semana_valor: '25',
+  bonus_semana_pontos: '540',
+  bonus_semana_dias_contagem: '5',
 };
 
 // Índice = dia da semana (0 = domingo).

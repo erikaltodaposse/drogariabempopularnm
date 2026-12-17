@@ -68,6 +68,7 @@ export const api = {
   updateCount: (id, body) => call('PUT', `/api/counts/${id}`, body),
   cancelCount: (id) => call('DELETE', `/api/counts/${id}`),
   inovaToday: () => call('GET', '/api/inova/today'),
+  inovaProgress: () => call('GET', '/api/inova/progress'),
   inovaCount: (id, qty) => call('PUT', `/api/inova/today/${id}`, { qty }),
   inovaUncount: (id) => call('DELETE', `/api/inova/today/${id}`),
   inovaImport: (file) => {

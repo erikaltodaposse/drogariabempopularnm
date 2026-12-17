@@ -117,6 +117,34 @@ export function inovaManager() {
       btn);
   }
 
+  // Arquivo de coletor: o Inventário do Inova importa "código de barras;quantidade".
+  function coletorBox(open) {
+    const withEan = open.filter((d) => d.ean).length;
+    if (!withEan) return null;
+    const error = h('p', { class: 'error', role: 'alert', hidden: true });
+    const done = h('button', { type: 'button', class: 'btn btn-outline' }, 'Já importei no Inova');
+    done.addEventListener('click', async () => {
+      if (!window.confirm(`Marcar as ${withEan} diferenças do arquivo como ajustadas no Inova?`)) return;
+      try {
+        await busy(done, 'Salvando…', () => api.inovaResolveColetor());
+        await loadDivergences();
+      } catch (err) {
+        showError(error, err.message);
+      }
+    });
+    const semEan = open.length - withEan;
+    return h('div', { class: 'coletor-box' },
+      h('p', {}, h('strong', {}, `Arquivo para o Inventário do Inova (${withEan} produtos)`)),
+      h('p', { class: 'field-hint' },
+        'No Inova, abra o Inventário, importe por arquivo de coletor e escolha o formato "CodigoBarras/código interno;Quantidade (separados por ponto e vírgula)". '
+        + 'Importe no mesmo dia da contagem: o que vender depois de contado muda o estoque.'
+        + (semEan ? ` ${semEan} produto(s) sem código de barras ficam de fora e precisam de ajuste à mão.` : '')),
+      h('div', { class: 'row-actions' },
+        h('a', { class: 'btn', href: '/api/inova/coletor.txt' }, 'Baixar arquivo do coletor'),
+        done),
+      error);
+  }
+
   function renderDivergences(data) {
     fill(
       divCard,
@@ -126,7 +154,8 @@ export function inovaManager() {
       data.open.length
         ? [
             h('p', { class: 'muted' }, 'Produtos em que a quantidade contada não bate com o Inova. Ajuste no Inova e toque em "Ajustado no Inova". O Inova pode ter vendido ou recebido o produto entre a importação e a contagem: confira antes de ajustar.'),
-            h('a', { class: 'btn btn-outline', href: '/api/inova/divergences.csv' }, 'Baixar planilha das diferenças'),
+            coletorBox(data.open),
+            h('a', { class: 'btn btn-outline mt', href: '/api/inova/divergences.csv' }, 'Baixar planilha das diferenças'),
             h('ul', { class: 'div-list mt' }, data.open.map((d) => divItem(d, false))),
           ]
         : h('p', { class: 'muted' }, 'Nenhuma diferença em aberto.'),

@@ -79,6 +79,7 @@ export const api = {
   inovaStatus: () => call('GET', '/api/inova/status'),
   inovaDivergences: () => call('GET', '/api/inova/divergences'),
   inovaResolve: (id) => call('POST', `/api/inova/counts/${id}/resolve`),
+  inovaResolveColetor: () => call('POST', '/api/inova/divergences/resolve-coletor'),
   inovaUnresolve: (id) => call('DELETE', `/api/inova/counts/${id}/resolve`),
   listEmployees: () => call('GET', '/api/manager/employees'),
   renameEmployee: (id, name) => call('PUT', `/api/manager/employees/${id}`, { name }),

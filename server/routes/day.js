@@ -7,6 +7,7 @@ import { getSettings, isWorkday, getDay, ensureDay, markTask, dayView } from '..
 import { ALLOWED_TYPES, MAX_PHOTO_BYTES, sniffImageType } from '../lib/photos.js';
 import { daySummaryText, whatsappLink } from '../lib/summary.js';
 import { hasOpenCount } from './counts.js';
+import { hasInovaData } from './inova.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -63,6 +64,8 @@ async function payload(req, user, date) {
     employee: user ? { id: user.id, name: user.name } : null,
     // Com contagem em andamento, a tarefa de contagem se marca pelas partes; sem nenhuma, à mão.
     stock_count_open: await hasOpenCount(db),
+    // Com produtos do Inova importados, a contagem guiada se marca pelos produtos contados; sem nenhum, à mão.
+    inova_available: await hasInovaData(db),
     settings: {
       meta: settings.meta,
       turno_inicio: settings.shiftStart,
@@ -154,7 +157,11 @@ export function dayRouter() {
       sendError(res, 409, 'auto_task', 'Esta tarefa se marca sozinha quando você conta uma parte da contagem.');
       return null;
     }
-    if (task.auto && task.auto !== 'count') {
+    if (task.auto === 'inova' && await hasInovaData(req.app.locals.db)) {
+      sendError(res, 409, 'auto_task', 'Esta tarefa se marca sozinha conforme você conta os produtos da lista.');
+      return null;
+    }
+    if (task.auto && task.auto !== 'count' && task.auto !== 'inova') {
       sendError(res, 409, 'auto_task', 'Esta tarefa é marcada pelo próprio app.');
       return null;
     }

@@ -196,6 +196,62 @@ const MIGRATIONS = [
   ALTER TABLE checklist_tasks DROP COLUMN auto;
   ALTER TABLE checklist_tasks RENAME COLUMN auto_kind TO auto;
   `,
+  // Contagem guiada pelo Inova Pharma (pedido do Erik, 17/12): a gerência importa os CSVs do Inova, o app monta
+  // uma lista diária de produtos para a pessoa contar às cegas e compara com o estoque do sistema.
+  // task_checks.points guarda pontos parciais (NULL = pontos cheios da tarefa). A coluna auto ganha o tipo 'inova'.
+  `
+  ALTER TABLE task_checks ADD COLUMN points INTEGER;
+
+  ALTER TABLE checklist_tasks ADD COLUMN auto_kind TEXT CHECK (auto_kind IN ('check_in', 'check_out', 'close', 'count', 'inova'));
+  UPDATE checklist_tasks SET auto_kind = auto;
+  ALTER TABLE checklist_tasks DROP COLUMN auto;
+  ALTER TABLE checklist_tasks RENAME COLUMN auto_kind TO auto;
+
+  CREATE TABLE inova_items (
+    id INTEGER PRIMARY KEY,
+    item_key TEXT NOT NULL UNIQUE,
+    ean TEXT,
+    name TEXT NOT NULL,
+    curve TEXT,
+    stock REAL,
+    min_stock REAL,
+    ideal_stock REAL,
+    last_sale TEXT,
+    price REAL,
+    shortage_times INTEGER NOT NULL DEFAULT 0,
+    last_shortage TEXT,
+    in_restock INTEGER NOT NULL DEFAULT 0,
+    in_shortage INTEGER NOT NULL DEFAULT 0,
+    controlled INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE inova_imports (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    filename TEXT,
+    rows INTEGER NOT NULL,
+    created_by INTEGER REFERENCES users(id),
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE inova_counts (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    date TEXT NOT NULL,
+    item_id INTEGER NOT NULL REFERENCES inova_items(id),
+    position INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    system_stock REAL,
+    counted_qty INTEGER,
+    counted_at TEXT,
+    resolved_at TEXT,
+    resolved_by INTEGER REFERENCES users(id),
+    UNIQUE (user_id, date, item_id)
+  );
+  CREATE INDEX idx_inova_counts_day ON inova_counts(user_id, date, position);
+  CREATE INDEX idx_inova_counts_item ON inova_counts(item_id, counted_at);
+  `,
 ];
 
 /**

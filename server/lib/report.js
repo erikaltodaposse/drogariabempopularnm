@@ -6,21 +6,21 @@ import { isLateDone } from './checklist.js';
 
 /**
  * Linhas de dia já com snapshot e checks:
- * { date, closed_at, snapshot, checks: [{task_id, done_at, photo_path}] }.
+ * { date, closed_at, snapshot, checks: [{task_id, done_at, photo_path, points}] }.
  */
 export async function loadDayRows(db, userId, from, to) {
   const range = 'user_id = ? AND (? IS NULL OR date >= ?) AND (? IS NULL OR date <= ?)';
   const args = [userId, from, from, to, to];
   const days = await db.all(`SELECT * FROM day_records WHERE ${range} ORDER BY date`, args);
   const checks = await db.all(
-    `SELECT day_id, task_id, done_at, photo_path FROM task_checks
+    `SELECT day_id, task_id, done_at, photo_path, points FROM task_checks
      WHERE day_id IN (SELECT id FROM day_records WHERE ${range})`,
     args,
   );
   const byDay = new Map();
   for (const c of checks) {
     if (!byDay.has(c.day_id)) byDay.set(c.day_id, []);
-    byDay.get(c.day_id).push({ task_id: c.task_id, done_at: c.done_at, photo_path: c.photo_path });
+    byDay.get(c.day_id).push({ task_id: c.task_id, done_at: c.done_at, photo_path: c.photo_path, points: c.points ?? null });
   }
   return days.map((d) => ({
     ...d,
@@ -35,7 +35,7 @@ export function isCountable(row, today) {
 }
 
 export function dayStats(row) {
-  return dayPoints(row.snapshot, row.checks.map((c) => c.task_id));
+  return dayPoints(row.snapshot, row.checks);
 }
 
 /** Pontualidade do dia: tarefas com horário que foram feitas, e quantas dentro da tolerância. */

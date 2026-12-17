@@ -29,6 +29,17 @@ dois funcionários e tarefas com responsável.
   anotação. Guarda só o andamento (não as quantidades) e fecha sozinha quando todas as partes estão contadas.
   Em Gestão → Tarefas, marque "É a contagem de estoque" numa tarefa: as partes aparecem dentro dela e ela se marca
   sozinha (com os pontos) quando a pessoa conta uma parte no dia.
+- **Contagem guiada do Inova.** Em Gestão → Contagens, a gerência importa os CSVs do Inova Pharma
+  (`estoque_para_repor.csv` e `faltas_30d.csv`, os da pasta do Inova no Drive). Em Gestão → Tarefas, marque
+  "É a contagem guiada do Inova" na tarefa de quem vai contar. Todo dia essa pessoa recebe 15 produtos, nesta ordem:
+  estoque negativo no Inova, faltou para cliente mas o Inova diz que tem, curva A zerado com venda recente, outros
+  zerados com venda recente. Controlados (C1, B1, A3...) ficam de fora, e produto contado há menos de 30 dias não volta.
+  A pessoa digita quanto achou **sem ver o número do sistema**. A tarefa vale os pontos da parte da lista contada
+  (10 de 15 valem 2/3). O que não bate com o Inova vai para "Para ajustar no Inova", com planilha para baixar e o botão
+  "Ajustado no Inova". O app não grava nada no Inova.
+- **Bônus da semana.** Para quem tem a contagem guiada, o painel mostra a semana (segunda a sábado): ganha o valor
+  (padrão R$ 25) quem fizer os pontos da semana (padrão 540, 90% de 6 × 100) e completar a lista em pelo menos
+  5 dias. Os três números ficam em Ajustes.
 - **Equipe.** Em Gestão → Ajustes → Funcionários, a gerência troca o nome de cada um e define um PIN
   provisório quando alguém esquece o seu.
 

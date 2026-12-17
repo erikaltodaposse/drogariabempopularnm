@@ -383,3 +383,30 @@ a.btn { text-decoration: none; }
 .count-list > li + li { margin-top: 12px; }
 
 .section-title { font-size: 1.15rem; color: var(--brand-700); margin: 4px 4px 10px; }
+
+/* Contagem guiada do Inova: produto em cima, campo de quantidade e botão embaixo. */
+.inova .sec-head h3 { font-size: 1rem; margin: 0; }
+.inova-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.inova-item:last-child { border-bottom: 0; }
+.inova-item > .task-body { display: block; }
+.inova-entry { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.inova-entry input {
+  width: 6.5em; min-height: 44px; padding: 8px 10px; font: inherit; font-size: 1.05rem;
+  border: 2px solid var(--line); border-radius: 12px; background: var(--paper-50);
+}
+.inova-entry input:focus { border-color: var(--brand-500); outline: none; }
+.inova-entry .mini { min-height: 44px; }
+
+/* Gestão: divergências do Inova. */
+.div-list { list-style: none; margin: 0; padding: 0; }
+.div-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.div-item:last-child { border-bottom: 0; }
+.div-nums { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0; font-size: 0.92rem; }
+.diff-up { color: var(--leaf-700); font-weight: 700; }
+.diff-down { color: var(--error-text); font-weight: 700; }
+.inova-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 12px 0; }
+.inova-stats div { background: var(--paper-100); border-radius: 10px; padding: 8px 10px; }
+.inova-stats strong { display: block; font-size: 1.3rem; }
+.bonus-line { margin: 8px 0 0; font-weight: 700; }
+.bonus-line.ok { color: var(--leaf-700); }
+.muted.flush { margin: 2px 0; }

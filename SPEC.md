@@ -95,9 +95,27 @@ desenvolvimento), frontend em HTML, CSS e JS puros sem build, fotos no Vercel Bl
     dentro da tarefa de contagem do checklist e a marca sozinha quando a pessoa conta uma parte no dia, valendo os
     pontos da tarefa. Quem não tem essa tarefa no checklist vê a contagem num cartão à parte.
 16. **Fuso de Manaus mantido** — a confirmar com o Erik.
+17. **Contagem guiada pelo Inova Pharma** (17/12, Erik: "Jaqueline começar a desempenhar com base na realidade do Inova";
+    o Bruno fica de fora por enquanto). Migração 8: `inova_items` (produtos dos CSVs, chave = código de barras ou
+    nome), `inova_imports`, `inova_counts` (lista do dia por pessoa, com o estoque do Inova congelado na hora em que
+    a lista é montada) e `task_checks.points` (pontos parciais; nulo = pontos cheios). Tarefa `auto = 'inova'`.
+    - 15 produtos por dia (combinado com o Erik). Prioridade: negativo → falta com estoque → curva A zerado com venda
+      em 60 dias → outros zerados com venda. Controlados da Portaria 344 saem pelo nome (C1, B1, A3, 344/98).
+      Contado há menos de 30 dias não volta.
+    - Contagem às cegas: a API da funcionária não devolve estoque do sistema nem o motivo.
+    - Pontos proporcionais (`round(pontos × contados / total)`), para contar pela metade não valer a tarefa inteira.
+    - Importação manual de CSV pela gerência (Fase 1). Ler direto da pasta do Drive fica para a Fase 2.
+    - **Não grava no Inova**: não há API pública de escrita. A gerência ajusta à mão e marca "Ajustado no Inova";
+      a planilha das diferenças tem `ean;produto;quantidade_contada;...` para um eventual import de inventário.
+18. **Bônus semanal** (17/12, a Selma paga R$ 25 por semana a quem bater a meta): `bonus_semana_valor` (25),
+    `bonus_semana_pontos` (540 = 90% de 6 × 100) e `bonus_semana_dias_contagem` (5 dias com a lista completa). Sem
+    essa trava, daria para pular a contagem um dia e ainda bater 90%. Só aparece para quem tem a tarefa `inova`.
 
 ## 6. Pendências
 
 - Horários de turno e cidade (fuso).
 - Revisar com o Erik o checklist padrão e a divisão de tarefas.
+- Confirmar com o suporte do Inova se o inventário importa arquivo de coletor (código de barras e quantidade).
+- Fase 2 da contagem guiada: ler os CSVs direto da pasta do Drive. Um CSV com o estoque completo deixaria a lista
+  rodar toda a curva A, e não só os zerados.
 - Deploy: criar o banco no Turso, conectar o Blob e cadastrar as variáveis (README, Deploy na Vercel).

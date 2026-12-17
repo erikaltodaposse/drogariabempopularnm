@@ -2,6 +2,7 @@
 import { api } from '../api.js';
 import { h, fill, showError, busy } from '../dom.js';
 import { formatWhen } from '../format.js';
+import { inovaManager } from './inova-manager.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -170,5 +171,5 @@ export function countsEditor({ setGuard }) {
   }
 
   load();
-  return h('div', {}, list, h('div', { class: 'mt' }, form));
+  return h('div', {}, inovaManager(), h('h2', { class: 'section-title mt' }, 'Contagem por partes'), list, h('div', { class: 'mt' }, form));
 }

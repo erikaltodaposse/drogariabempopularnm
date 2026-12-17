@@ -67,6 +67,18 @@ export const api = {
   createCount: (body) => call('POST', '/api/counts', body),
   updateCount: (id, body) => call('PUT', `/api/counts/${id}`, body),
   cancelCount: (id) => call('DELETE', `/api/counts/${id}`),
+  inovaToday: () => call('GET', '/api/inova/today'),
+  inovaCount: (id, qty) => call('PUT', `/api/inova/today/${id}`, { qty }),
+  inovaUncount: (id) => call('DELETE', `/api/inova/today/${id}`),
+  inovaImport: (file) => {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return call('POST', '/api/inova/import', form);
+  },
+  inovaStatus: () => call('GET', '/api/inova/status'),
+  inovaDivergences: () => call('GET', '/api/inova/divergences'),
+  inovaResolve: (id) => call('POST', `/api/inova/counts/${id}/resolve`),
+  inovaUnresolve: (id) => call('DELETE', `/api/inova/counts/${id}/resolve`),
   listEmployees: () => call('GET', '/api/manager/employees'),
   renameEmployee: (id, name) => call('PUT', `/api/manager/employees/${id}`, { name }),
   resetEmployeePin: (id, pin) => call('POST', `/api/manager/employees/${id}/reset-pin`, { pin }),

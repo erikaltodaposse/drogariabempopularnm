@@ -8,17 +8,26 @@ export const BONUS_TIERS = [
   { id: 'abaixo', label: 'Abaixo', min: 0, share: 0 },
 ];
 
-/** Pontos do dia a partir do snapshot e dos ids marcados. Ids que não estão no snapshot são ignorados. */
-export function dayPoints(snapshot, checkedTaskIds) {
-  const checked = new Set(checkedTaskIds);
+/**
+ * Pontos do dia a partir do snapshot e do que foi marcado. `checks` = ids das tarefas marcadas ou
+ * [{ task_id, points }], em que `points` são pontos parciais (nulo = pontos cheios da tarefa).
+ * Ids que não estão no snapshot são ignorados.
+ */
+export function dayPoints(snapshot, checks) {
+  const earnedBy = new Map(checks.map((c) => (typeof c === 'object' ? [c.task_id, c.points ?? null] : [c, null])));
   const tasks = snapshotTasks(snapshot);
-  const doneTasks = tasks.filter((task) => checked.has(task.id));
+  const doneTasks = tasks.filter((task) => earnedBy.has(task.id));
   return {
-    earned: doneTasks.reduce((sum, task) => sum + task.points, 0),
+    earned: doneTasks.reduce((sum, task) => sum + taskEarned(task, earnedBy.get(task.id)), 0),
     max: tasks.reduce((sum, task) => sum + task.points, 0),
     done: doneTasks.length,
     total: tasks.length,
   };
+}
+
+/** Pontos de uma tarefa marcada: os parciais, se houver, nunca acima dos pontos da tarefa. */
+export function taskEarned(task, partial) {
+  return partial == null ? task.points : Math.max(0, Math.min(task.points, partial));
 }
 
 /**

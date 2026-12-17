@@ -1,0 +1,137 @@
+// Gestão da contagem guiada do Inova (aba Contagens): importar os CSVs do Inova, ver a lista de hoje de cada
+// pessoa e as divergências para ajustar no Inova.
+import { api } from '../api.js';
+import { h, fill, showError, busy } from '../dom.js';
+import { formatWhen } from '../format.js';
+
+const KIND_LABEL = { repor: 'Estoque para repor', faltas: 'Faltas dos últimos 30 dias' };
+
+const fmtQty = (n) => (n == null ? '–' : String(Math.round(n * 100) / 100).replace('.', ','));
+const signed = (n) => (n == null ? '–' : `${n > 0 ? '+' : ''}${fmtQty(n)}`);
+
+export function inovaManager() {
+  const statusCard = h('section', { class: 'card', 'aria-labelledby': 'inova-title' }, h('p', { class: 'boot' }, 'Carregando os dados do Inova…'));
+  const divCard = h('section', { class: 'card', 'aria-labelledby': 'div-title' });
+
+  // ---------- Importar ----------
+  const importError = h('p', { class: 'alert alert-error', role: 'alert', hidden: true });
+  const importOk = h('p', { class: 'alert alert-ok', role: 'status', hidden: true });
+  const file = h('input', { id: 'inova-file', type: 'file', accept: '.csv,text/csv', multiple: true });
+  const send = h('button', { type: 'button', class: 'btn' }, 'Importar do Inova');
+  send.addEventListener('click', async () => {
+    showError(importError, '');
+    showError(importOk, '');
+    const files = [...file.files];
+    if (!files.length) return showError(importError, 'Escolha o estoque_para_repor.csv e o faltas_30d.csv.');
+    const done = [];
+    try {
+      await busy(send, 'Importando…', async () => {
+        for (const f of files) {
+          const res = await api.inovaImport(f);
+          done.push(`${KIND_LABEL[res.kind]}: ${res.rows} produtos`);
+        }
+      });
+      file.value = '';
+      showError(importOk, `Importado. ${done.join(' · ')}. As listas novas valem a partir da próxima vez que a pessoa abrir o dia.`);
+      await load();
+    } catch (err) {
+      showError(importError, done.length ? `${done.join(' · ')} importado. ${err.message}` : err.message);
+    }
+  });
+
+  function renderStatus(s) {
+    const imp = (kind) => {
+      const i = s.imports[kind];
+      return h('li', {}, h('strong', {}, `${KIND_LABEL[kind]}: `),
+        i ? `${i.rows} produtos, importado ${formatWhen(i.created_at)}${i.created_by ? ` por ${i.created_by}` : ''}` : 'ainda não importado');
+    };
+    fill(
+      statusCard,
+      h('h2', { id: 'inova-title' }, 'Contagem guiada do Inova'),
+      h('p', { class: 'muted' }, 'Quem tem a tarefa "contagem guiada do Inova" recebe 15 produtos por dia, escolhidos nesta ordem: estoque negativo no Inova, faltou para cliente mas o Inova diz que tem, curva A zerado com venda recente. Controlados ficam de fora. A pessoa digita quanto achou sem ver o número do sistema.'),
+      s.items.total > 0 && h('div', { class: 'inova-stats' },
+        h('div', {}, h('strong', {}, String(s.items.negative)), 'com estoque negativo'),
+        h('div', {}, h('strong', {}, String(s.items.shortage_in_stock)), 'faltaram mas o Inova diz que tem'),
+        h('div', {}, h('strong', {}, String(s.items.controlled)), 'controlados (fora da lista)')),
+      h('ul', { class: 'pending-list' }, imp('repor'), imp('faltas')),
+      s.today.length > 0 && h('div', { class: 'mt' },
+        h('h3', { class: 'sub-title' }, 'Listas de hoje'),
+        h('ul', { class: 'pending-list' }, s.today.map((t) => h('li', {},
+          h('strong', {}, `${t.employee.name}: `),
+          `${t.counted} de ${t.total} contados`,
+          t.diverged ? ` · ${t.diverged} ${t.diverged === 1 ? 'diferença' : 'diferenças'}` : '')))),
+      h('div', { class: 'field mt' },
+        h('label', { for: file.id }, 'Arquivos do Inova (CSV)'),
+        file,
+        h('p', { class: 'field-hint' }, 'Use os arquivos estoque_para_repor.csv e faltas_30d.csv da pasta do Inova no Drive. Pode escolher os dois de uma vez. Importe uma vez por semana, ou quando quiser atualizar.')),
+      importError,
+      importOk,
+      send,
+    );
+  }
+
+  // ---------- Divergências ----------
+  function divItem(d, resolved) {
+    const error = h('p', { class: 'alert alert-error', role: 'alert', hidden: true });
+    const btn = h('button', { type: 'button', class: resolved ? 'mini' : 'btn btn-outline' }, resolved ? 'Desfazer' : 'Ajustado no Inova');
+    btn.addEventListener('click', async () => {
+      try {
+        await busy(btn, 'Salvando…', () => (resolved ? api.inovaUnresolve(d.id) : api.inovaResolve(d.id)));
+        await loadDivergences();
+      } catch (err) {
+        showError(error, err.message);
+      }
+    });
+    return h('li', { class: 'div-item' },
+      h('strong', {}, d.name),
+      h('p', { class: 'muted flush' }, [d.ean && `Cód. ${d.ean}`, d.curve && `curva ${d.curve}`, d.reason].filter(Boolean).join(' · ')),
+      h('p', { class: 'div-nums' },
+        h('span', {}, `Inova: ${fmtQty(d.system_stock)}`),
+        h('span', {}, `Contado: ${fmtQty(d.counted_qty)}`),
+        h('span', { class: d.diff > 0 ? 'diff-up' : 'diff-down' }, `Diferença: ${signed(d.diff)}`)),
+      h('p', { class: 'when' }, resolved
+        ? `Ajustado ${formatWhen(d.resolved_at)}${d.resolved_by ? ` por ${d.resolved_by}` : ''}`
+        : `Contado por ${d.counted_by} ${formatWhen(d.counted_at)}`),
+      error,
+      btn);
+  }
+
+  function renderDivergences(data) {
+    fill(
+      divCard,
+      h('div', { class: 'sec-head' },
+        h('h2', { id: 'div-title' }, 'Para ajustar no Inova'),
+        h('span', { class: 'sec-count' }, String(data.open.length))),
+      data.open.length
+        ? [
+            h('p', { class: 'muted' }, 'Produtos em que a quantidade contada não bate com o Inova. Ajuste no Inova e toque em "Ajustado no Inova". O Inova pode ter vendido ou recebido o produto entre a importação e a contagem: confira antes de ajustar.'),
+            h('a', { class: 'btn btn-outline', href: '/api/inova/divergences.csv' }, 'Baixar planilha das diferenças'),
+            h('ul', { class: 'div-list mt' }, data.open.map((d) => divItem(d, false))),
+          ]
+        : h('p', { class: 'muted' }, 'Nenhuma diferença em aberto.'),
+      data.resolved?.length > 0 && h('details', { class: 'count-done mt' },
+        h('summary', {}, `Ajustados recentemente (${data.resolved.length})`),
+        h('ul', { class: 'div-list' }, data.resolved.map((d) => divItem(d, true)))),
+    );
+  }
+
+  async function loadDivergences() {
+    try {
+      renderDivergences(await api.inovaDivergences());
+    } catch (err) {
+      fill(divCard, h('p', { class: 'alert alert-error', role: 'alert' }, err.message));
+    }
+  }
+
+  async function load() {
+    try {
+      renderStatus(await api.inovaStatus());
+    } catch (err) {
+      fill(statusCard, h('p', { class: 'alert alert-error', role: 'alert' }, err.message));
+    }
+    await loadDivergences();
+  }
+
+  load();
+  return h('div', {}, statusCard, divCard);
+}

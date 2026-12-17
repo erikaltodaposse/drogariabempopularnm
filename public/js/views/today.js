@@ -4,10 +4,12 @@ import { formatDateKey, formatTime } from '../format.js';
 import { header } from './layout.js';
 import { compressPhoto } from '../photo.js';
 import { stockCountsSection } from './stock-count.js';
+import { inovaCountSection } from './inova-count.js';
 
 const AUTO_LABEL = {
   close: 'Marcada ao fechar o dia',
   count: 'Marca sozinha ao contar uma parte',
+  inova: 'Pontos conforme você conta os produtos',
 };
 
 const LATE_TOLERANCE_MIN = 15;
@@ -111,6 +113,12 @@ export function todayView({ user, date, onLogout }) {
     return counts;
   }
   let countPlaced = false;
+  // A lista do Inova também é criada uma vez só, dentro da tarefa de contagem guiada.
+  let inova = null;
+  function inovaSection() {
+    inova ??= inovaCountSection({ onChange: () => act(() => api.day(date)) });
+    return inova;
+  }
   const error = h('p', { class: 'alert alert-error', role: 'alert', hidden: true });
   const body = h('div', { class: 'container' }, h('p', { class: 'boot' }, 'Carregando o dia…'));
   const root = h(
@@ -177,7 +185,9 @@ export function todayView({ user, date, onLogout }) {
     const id = `task-${task.id}`;
     // Sem contagem em andamento, a tarefa de contagem é marcada à mão como as outras.
     const countLinked = task.auto === 'count' && state.stock_count_open;
-    const clickable = editable && (!task.auto || (task.auto === 'count' && !countLinked));
+    // Com dados do Inova importados, a contagem guiada vale pelos produtos contados; sem eles, à mão.
+    const inovaLinked = task.auto === 'inova' && state.inova_available;
+    const clickable = editable && (!task.auto || (task.auto === 'count' && !countLinked) || (task.auto === 'inova' && !inovaLinked));
     const overdue = editable && isOverdue(task.due_time, task.done, state.now_time);
     const toggle = () => {
       if (!task.done && task.requires_photo) return pickPhoto(task.id);
@@ -185,22 +195,24 @@ export function todayView({ user, date, onLogout }) {
       act(() => (task.done ? api.unmarkTask(d, task.id) : api.markTask(d, task.id)), id);
     };
     const meta = [
-      h('span', { class: 'pts' }, `+${task.points}`),
+      h('span', { class: 'pts' }, task.done && task.earned < task.points ? `+${task.earned} de ${task.points}` : `+${task.points}`),
       task.due_time && h('span', { class: 'tag tag-time' }, task.due_time),
       overdue && h('span', { class: 'tag tag-late' }, 'Atrasada'),
       task.done && task.late && h('span', { class: 'tag tag-late' }, 'Feita com atraso'),
       task.requires_photo && !task.done && h('span', { class: 'tag' }, clickable ? 'Toque para tirar a foto' : 'Exige foto'),
-      task.auto && (task.auto !== 'count' || countLinked) && h('span', { class: 'tag tag-soft' }, AUTO_LABEL[task.auto]),
+      task.auto && (task.auto !== 'count' || countLinked) && (task.auto !== 'inova' || inovaLinked) && h('span', { class: 'tag tag-soft' }, AUTO_LABEL[task.auto]),
       task.done && task.done_at && h('span', { class: 'when' }, `às ${formatTime(task.done_at)}`),
     ];
+    // Contagem do Inova pela metade soma os pontos dela, mas só aparece riscada com a lista inteira.
+    const full = task.done && task.earned >= task.points;
     const check = h(
       'button',
       {
         id,
         type: 'button',
-        class: `task${task.done ? ' done' : ''}`,
+        class: `task${full ? ' done' : ''}`,
         role: 'checkbox',
-        'aria-checked': String(task.done),
+        'aria-checked': task.done && !full ? 'mixed' : String(task.done),
         'aria-disabled': clickable ? false : 'true',
         onclick: clickable ? toggle : null,
       },
@@ -223,6 +235,7 @@ export function todayView({ user, date, onLogout }) {
       countPlaced = true;
       parts = h('div', { class: 'task-count' }, countsSection(true));
     }
+    if (inovaLinked && state.is_today) parts = h('div', { class: 'task-count' }, inovaSection());
     return h('li', { class: 'task-item' }, check, photo, parts);
   }
 

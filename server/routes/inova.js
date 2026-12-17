@@ -1,6 +1,7 @@
 // Contagem guiada pelo Inova Pharma. A gerência importa os CSVs do Inova; o app monta, para quem tem a tarefa
 // "contagem guiada do Inova" no checklist, uma lista diária de produtos para contar às cegas. A diferença entre o
 // contado e o estoque do Inova vira a lista de ajustes da gerência. O app não grava nada no Inova.
+import crypto from 'node:crypto';
 import express from 'express';
 import multer from 'multer';
 import { ah, requireRole, sendError } from '../http.js';
@@ -9,7 +10,8 @@ import { logAudit } from '../lib/audit.js';
 import { getSettings, isWorkday, ensureDay, loadTemplate } from '../lib/checklist.js';
 import { snapshotTasks, isAssignedTo } from '../lib/snapshot.js';
 import { loadDayRows, dayStats } from '../lib/report.js';
-import { readInovaCsv, pickItems, listPoints, weekStart, weekBonus, REASONS, RECOUNT_DAYS } from '../lib/inova.js';
+import { importInovaCsv, syncFromDrive, driveConfig } from '../lib/inova-import.js';
+import { pickItems, listPoints, weekStart, weekBonus, REASONS, RECOUNT_DAYS } from '../lib/inova.js';
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_CSV_BYTES, files: 1 } });
@@ -30,35 +32,6 @@ export async function hasInovaData(db) {
 
 function inovaTask(snapshot) {
   return snapshotTasks(snapshot).find((t) => t.auto === 'inova') ?? null;
-}
-
-/** Grava os produtos de um CSV. Quem não veio no arquivo deixa de estar na lista daquele relatório. */
-async function importItems(tx, kind, items, at) {
-  const flag = kind === 'repor' ? 'in_restock' : 'in_shortage';
-  await tx.run(`UPDATE inova_items SET ${flag} = 0`);
-  for (const i of items) {
-    if (kind === 'repor') {
-      await tx.run(
-        `INSERT INTO inova_items (item_key, ean, name, curve, stock, min_stock, ideal_stock, last_sale, price, in_restock, controlled, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
-         ON CONFLICT(item_key) DO UPDATE SET ean = excluded.ean, name = excluded.name,
-           curve = COALESCE(excluded.curve, inova_items.curve), stock = excluded.stock, min_stock = excluded.min_stock,
-           ideal_stock = excluded.ideal_stock, last_sale = COALESCE(excluded.last_sale, inova_items.last_sale),
-           price = excluded.price, in_restock = 1, controlled = excluded.controlled, updated_at = excluded.updated_at`,
-        [i.key, i.ean, i.name, i.curve, i.stock, i.min_stock, i.ideal_stock, i.last_sale, i.price, i.controlled ? 1 : 0, at],
-      );
-    } else {
-      await tx.run(
-        `INSERT INTO inova_items (item_key, ean, name, curve, stock, shortage_times, last_shortage, in_shortage, controlled, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
-         ON CONFLICT(item_key) DO UPDATE SET ean = excluded.ean, name = excluded.name,
-           curve = COALESCE(excluded.curve, inova_items.curve), stock = excluded.stock,
-           shortage_times = excluded.shortage_times, last_shortage = excluded.last_shortage, in_shortage = 1,
-           controlled = excluded.controlled, updated_at = excluded.updated_at`,
-        [i.key, i.ean, i.name, i.curve, i.stock, i.shortage_times, i.last_shortage, i.controlled ? 1 : 0, at],
-      );
-    }
-  }
 }
 
 async function listRows(db, userId, date) {
@@ -274,18 +247,36 @@ export function inovaRouter() {
 
   router.post('/import', manager, receiveCsv, ah(async (req, res) => {
     const db = req.app.locals.db;
-    const parsed = readInovaCsv(req.file.buffer.toString('utf8'));
-    if (parsed.error) return sendError(res, 400, 'invalid_csv', parsed.error);
-    const at = nowISO(req.app.locals.now());
-    const filename = String(req.file.originalname ?? '').slice(0, 120) || null;
-    await db.transaction(async (tx) => {
-      await importItems(tx, parsed.kind, parsed.items, at);
-      await tx.run('INSERT INTO inova_imports (kind, filename, rows, created_by, created_at) VALUES (?, ?, ?, ?, ?)', [
-        parsed.kind, filename, parsed.items.length, req.user.id, at,
-      ]);
-      await logAudit(tx, req.user.id, 'inova.import', { kind: parsed.kind, rows: parsed.items.length }, req.app.locals.now());
+    const result = await importInovaCsv(db, req.file.buffer.toString('utf8'), {
+      by: req.user.id,
+      filename: String(req.file.originalname ?? '').slice(0, 120) || null,
+      now: req.app.locals.now(),
     });
-    res.status(201).json({ kind: parsed.kind, rows: parsed.items.length });
+    if (result.error) return sendError(res, 400, 'invalid_csv', result.error);
+    res.status(201).json(result);
+  }));
+
+  // Buscar no Drive agora (botão da gerência).
+  router.post('/sync', manager, ah(async (req, res) => {
+    const { env, fetchImpl } = req.app.locals.inovaDrive;
+    const result = await syncFromDrive(req.app.locals.db, { env, fetchImpl, now: req.app.locals.now(), by: req.user.id });
+    if (result.error) return sendError(res, 409, 'drive_not_ready', result.error);
+    res.json(result);
+  }));
+
+  // Busca automática: o cron da Vercel chama com "Authorization: Bearer CRON_SECRET" (ver vercel.json).
+  router.get('/cron', ah(async (req, res) => {
+    const { env, fetchImpl } = req.app.locals.inovaDrive;
+    const secret = env.CRON_SECRET || '';
+    const given = String(req.get('authorization') || '');
+    const expected = `Bearer ${secret}`;
+    if (!secret || given.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
+      return sendError(res, 401, 'unauthenticated', 'Chave do agendamento inválida.');
+    }
+    const result = await syncFromDrive(req.app.locals.db, { env, fetchImpl, now: req.app.locals.now() });
+    if (result.error) console.error(`[inova] busca automática: ${result.error}`);
+    else for (const r of result.results) if (r.error) console.error(`[inova] ${r.file}: ${r.error}`);
+    res.status(result.error ? 409 : 200).json(result);
   }));
 
   router.get('/status', manager, ah(async (req, res) => {
@@ -294,7 +285,7 @@ export function inovaRouter() {
     const imports = {};
     for (const kind of ['repor', 'faltas']) {
       imports[kind] = await db.get(
-        `SELECT i.rows, i.filename, i.created_at, u.name AS created_by FROM inova_imports i
+        `SELECT i.rows, i.filename, i.created_at, COALESCE(u.name, 'busca automática') AS created_by FROM inova_imports i
          LEFT JOIN users u ON u.id = i.created_by WHERE i.kind = ? ORDER BY i.id DESC LIMIT 1`,
         [kind],
       );
@@ -306,7 +297,9 @@ export function inovaRouter() {
        FROM inova_counts c JOIN users u ON u.id = c.user_id WHERE c.date = ? GROUP BY u.id, u.name ORDER BY u.id`,
       [today],
     );
+    const drive = driveConfig(req.app.locals.inovaDrive.env);
     res.json({
+      drive: { configured: Boolean(drive), mode: drive?.mode ?? null },
       imports,
       items: {
         total: await n('1 = 1'),

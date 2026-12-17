@@ -112,12 +112,15 @@ desenvolvimento), frontend em HTML, CSS e JS puros sem build, fotos no Vercel Bl
 18. **Bônus semanal** (17/12, a Selma paga R$ 25 por semana a quem bater a meta): `bonus_semana_valor` (25),
     `bonus_semana_pontos` (540 = 90% de 6 × 100) e `bonus_semana_dias_contagem` (5 dias com a lista completa). Sem
     essa trava, daria para pular a contagem um dia e ainda bater 90%. Só aparece para quem tem a tarefa `inova`.
+19. **Busca automática no Drive** (17/12, Erik escolheu a conta de serviço do Google): cron da Vercel às 10h UTC chama
+    `GET /api/inova/cron` (protegido por `CRON_SECRET`), que acha os dois CSVs na pasta `INOVA_DRIVE_FOLDER_ID` com a
+    conta de serviço (`GOOGLE_SERVICE_ACCOUNT_JSON`, escopo `drive.readonly`, JWT assinado com `node:crypto`, sem
+    dependência nova) e importa. Link público por id de arquivo fica como alternativa. Importação à mão continua.
 
 ## 6. Pendências
 
 - Horários de turno e cidade (fuso).
 - Revisar com o Erik o checklist padrão e a divisão de tarefas.
 - Confirmar com o suporte do Inova se o inventário importa arquivo de coletor (código de barras e quantidade).
-- Fase 2 da contagem guiada: ler os CSVs direto da pasta do Drive. Um CSV com o estoque completo deixaria a lista
-  rodar toda a curva A, e não só os zerados.
+- Um CSV com o estoque completo deixaria a lista da contagem guiada rodar toda a curva A, e não só os zerados.
 - Deploy: criar o banco no Turso, conectar o Blob e cadastrar as variáveis (README, Deploy na Vercel).

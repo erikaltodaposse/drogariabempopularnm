@@ -39,6 +39,23 @@ export function inovaManager() {
     }
   });
 
+  // Busca no Drive agora (quando a busca automática está configurada).
+  const syncBtn = h('button', { type: 'button', class: 'btn btn-outline mt' }, 'Buscar no Drive agora');
+  syncBtn.addEventListener('click', async () => {
+    showError(importError, '');
+    showError(importOk, '');
+    try {
+      const res = await busy(syncBtn, 'Buscando…', () => api.inovaSync());
+      const ok = res.results.filter((r) => !r.error).map((r) => `${KIND_LABEL[r.kind]}: ${r.rows} produtos`);
+      const bad = res.results.filter((r) => r.error).map((r) => `${r.file}: ${r.error}`);
+      if (ok.length) showError(importOk, `Buscado no Drive. ${ok.join(' · ')}.`);
+      if (bad.length) showError(importError, bad.join(' '));
+      await load();
+    } catch (err) {
+      showError(importError, err.message);
+    }
+  });
+
   function renderStatus(s) {
     const imp = (kind) => {
       const i = s.imports[kind];
@@ -60,10 +77,14 @@ export function inovaManager() {
           h('strong', {}, `${t.employee.name}: `),
           `${t.counted} de ${t.total} contados`,
           t.diverged ? ` · ${t.diverged} ${t.diverged === 1 ? 'diferença' : 'diferenças'}` : '')))),
+      s.drive.configured
+        ? h('p', { class: 'count-next' }, h('strong', {}, 'Busca automática ligada: '), 'o app busca os dois arquivos na pasta do Inova no Drive todo dia às 6h.')
+        : h('p', { class: 'muted' }, 'Busca automática no Drive desligada. Enquanto isso, importe os arquivos abaixo.'),
+      s.drive.configured && syncBtn,
       h('div', { class: 'field mt' },
-        h('label', { for: file.id }, 'Arquivos do Inova (CSV)'),
+        h('label', { for: file.id }, s.drive.configured ? 'Ou importe à mão (CSV)' : 'Arquivos do Inova (CSV)'),
         file,
-        h('p', { class: 'field-hint' }, 'Use os arquivos estoque_para_repor.csv e faltas_30d.csv da pasta do Inova no Drive. Pode escolher os dois de uma vez. Importe uma vez por semana, ou quando quiser atualizar.')),
+        h('p', { class: 'field-hint' }, 'Use os arquivos estoque_para_repor.csv e faltas_30d.csv da pasta do Inova no Drive. Pode escolher os dois de uma vez.')),
       importError,
       importOk,
       send,

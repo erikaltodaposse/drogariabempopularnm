@@ -3,9 +3,11 @@ import { config } from './config.js';
 import { openDb } from './db.js';
 import { createApp } from './app.js';
 import { purgeExpiredSessions } from './lib/auth.js';
+import { applyDataFixes } from './lib/data-fixes.js';
 
 const db = await openDb();
 await purgeExpiredSessions(db);
+await applyDataFixes(db).catch((err) => console.error(`[ajuste] ${err.message}`));
 
 const app = createApp({ db, sessionSecret: config.sessionSecret });
 

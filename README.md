@@ -52,6 +52,30 @@ dois funcionários e tarefas com responsável.
 > ícone do cabeçalho e do navegador (`logo.svg`, `favicon.png`, `apple-touch-icon.png`) é a cruz da logo.
 > Para ajustar, edite as variáveis no topo de `public/css/app.css`.
 
+## Busca automática no Drive (Inova)
+
+O Inova deixa `estoque_para_repor.csv` e `faltas_30d.csv` atualizados numa pasta do Google Drive. Com a busca
+configurada, a Vercel chama `/api/inova/cron` todo dia às 10h UTC (6h em Manaus, `crons` no `vercel.json`) e o app
+importa os dois arquivos sozinho. Em Gestão → Contagens aparece o botão "Buscar no Drive agora". A importação à mão
+continua funcionando.
+
+Uma vez só, com uma conta de serviço do Google (só o app lê os arquivos):
+
+1. Em console.cloud.google.com, crie um projeto (ex.: "Drogaria Inova") e ative a **Google Drive API**.
+2. Em IAM e administrador → Contas de serviço, crie uma conta (ex.: `inova-leitor`), sem papéis.
+3. Na conta criada, abra Chaves → Adicionar chave → Criar nova chave → JSON. O arquivo baixado é a chave.
+4. Na conta Google **dona da pasta do Inova**, compartilhe a pasta com o e-mail da conta de serviço
+   (`...@...iam.gserviceaccount.com`) como **Leitor**.
+5. Na Vercel, em Settings → Environment Variables (Production), cadastre:
+   - `GOOGLE_SERVICE_ACCOUNT_JSON`: o conteúdo inteiro do arquivo JSON da chave (ou ele em base64);
+   - `INOVA_DRIVE_FOLDER_ID`: o id da pasta (o trecho depois de `/folders/` no endereço da pasta);
+   - `CRON_SECRET`: 32 ou mais caracteres aleatórios (a Vercel manda no cabeçalho do agendamento).
+6. Refaça o último deploy e teste em Gestão → Contagens → "Buscar no Drive agora".
+
+Sem conta de serviço, também funciona com os dois arquivos compartilhados por link público: cadastre
+`INOVA_REPOR_FILE_ID`, `INOVA_FALTAS_FILE_ID` e `CRON_SECRET`. Quem tiver o link vê o arquivo, por isso o padrão é a
+conta de serviço.
+
 ## Requisitos
 
 - Node.js 22 LTS (funciona no 20 LTS).

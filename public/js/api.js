@@ -75,6 +75,7 @@ export const api = {
     form.append('file', file, file.name);
     return call('POST', '/api/inova/import', form);
   },
+  inovaSync: () => call('POST', '/api/inova/sync'),
   inovaStatus: () => call('GET', '/api/inova/status'),
   inovaDivergences: () => call('GET', '/api/inova/divergences'),
   inovaResolve: (id) => call('POST', `/api/inova/counts/${id}/resolve`),

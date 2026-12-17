@@ -328,6 +328,37 @@ export function inovaRouter() {
     res.send(`\uFEFF${lines.join('\r\n')}\r\n`);
   }));
 
+  // Arquivo de coletor para o inventário do Inova (formato "CodigoBarras/código interno;Quantidade",
+  // separado por ponto e vírgula, confirmado pelo suporte da Inova em 17/12/2026). Leva só as
+  // diferenças em aberto que têm código de barras; produto sem EAN fica para ajuste à mão.
+  router.get('/coletor.txt', manager, ah(async (req, res) => {
+    const rows = (await divergences(req.app.locals.db)).filter((r) => r.ean);
+    const seen = new Set();
+    const lines = [];
+    for (const r of rows) {
+      if (seen.has(r.ean)) continue; // a contagem mais recente de cada produto vale
+      seen.add(r.ean);
+      lines.push(`${r.ean};${Math.round(r.counted_qty)}`);
+    }
+    res.set('Content-Type', 'text/plain; charset=utf-8');
+    res.set('Content-Disposition', `attachment; filename="coletor-inova-${todayKey(req.app.locals.now())}.txt"`);
+    res.send(lines.length ? `${lines.join('\r\n')}\r\n` : '');
+  }));
+
+  // "Já importei no Inova": marca de uma vez como ajustadas as diferenças em aberto que foram no arquivo.
+  router.post('/divergences/resolve-coletor', manager, ah(async (req, res) => {
+    const db = req.app.locals.db;
+    const { changes } = await db.run(
+      `UPDATE inova_counts SET resolved_at = ?, resolved_by = ?
+       WHERE resolved_at IS NULL AND counted_qty IS NOT NULL
+         AND (system_stock IS NULL OR counted_qty <> system_stock)
+         AND item_id IN (SELECT id FROM inova_items WHERE ean IS NOT NULL AND ean <> '')`,
+      [nowISO(req.app.locals.now()), req.user.id],
+    );
+    await logAudit(db, req.user.id, 'inova.resolve_coletor', { count: changes }, req.app.locals.now());
+    res.json({ ok: true, resolved: changes });
+  }));
+
   // "Ajustado no Inova": tira da lista de divergências em aberto. DELETE desfaz.
   router.post('/counts/:countId/resolve', manager, ah(async (req, res) => {
     const db = req.app.locals.db;

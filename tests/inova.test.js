@@ -206,6 +206,20 @@ test('contagem guiada: lista às cegas, pontos proporcionais, divergências e b�
   assert.equal(div.open.length, 2);
   assert.equal(div.resolved[0].resolved_by, 'Gerência');
 
+  // Arquivo de coletor para o Inventário do Inova: "ean;quantidade", só diferenças em aberto com EAN.
+  const coletor = await m.get('/api/inova/coletor.txt').expect(200);
+  assert.match(coletor.headers['content-disposition'], /coletor-inova-2026-12-15\.txt/);
+  const expected = div.open.filter((d) => d.ean).map((d) => `${d.ean};${d.counted_qty}`).sort();
+  assert.ok(expected.length > 0);
+  assert.deepEqual(coletor.text.trim().split('\r\n').sort(), expected);
+  assert.doesNotMatch(coletor.text, /NINHO|7891000001080/);
+  await ana.get('/api/inova/coletor.txt').expect(403);
+  const bulk = (await m.post('/api/inova/divergences/resolve-coletor').expect(200)).body;
+  assert.equal(bulk.resolved, expected.length);
+  div = (await m.get('/api/inova/divergences').expect(200)).body;
+  assert.equal(div.open.length, 2 - expected.length);
+  assert.equal((await m.get('/api/inova/coletor.txt').expect(200)).text, '');
+
   // Dia seguinte: o que foi contado ontem não volta; a lista anda para os próximos produtos.
   clock.now = at('2026-12-16', '08:30');
   await ana.get('/api/day/2026-12-16').expect(200);

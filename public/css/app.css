@@ -410,3 +410,4 @@ a.btn { text-decoration: none; }
 .bonus-line { margin: 8px 0 0; font-weight: 700; }
 .bonus-line.ok { color: var(--leaf-700); }
 .muted.flush { margin: 2px 0; }
+.coletor-box { border: 1px solid var(--line, #ddd); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }

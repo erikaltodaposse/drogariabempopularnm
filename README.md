@@ -36,7 +36,8 @@ dois funcionários e tarefas com responsável.
   zerados com venda recente. Controlados (C1, B1, A3...) ficam de fora, e produto contado há menos de 30 dias não volta.
   A pessoa digita quanto achou **sem ver o número do sistema**. A tarefa vale os pontos da parte da lista contada
   (10 de 15 valem 2/3). O que não bate com o Inova vai para "Para ajustar no Inova", com planilha para baixar e o botão
-  "Ajustado no Inova". O app não grava nada no Inova.
+  "Ajustado no Inova". O app não grava direto no Inova, mas gera o **arquivo de coletor** (`código de barras;quantidade`)
+  que o Inventário do Inova importa; depois de importar, "Já importei no Inova" baixa todas de uma vez.
 - **Bônus da semana.** Para quem tem a contagem guiada, o painel mostra a semana (segunda a sábado): ganha o valor
   (padrão R$ 25) quem fizer os pontos da semana (padrão 540, 90% de 6 × 100) e completar a lista em pelo menos
   5 dias. Os três números ficam em Ajustes.

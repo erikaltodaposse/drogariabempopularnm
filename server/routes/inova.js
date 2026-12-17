@@ -11,7 +11,7 @@ import { getSettings, isWorkday, ensureDay, loadTemplate } from '../lib/checklis
 import { snapshotTasks, isAssignedTo } from '../lib/snapshot.js';
 import { loadDayRows, dayStats } from '../lib/report.js';
 import { importInovaCsv, syncFromDrive, driveConfig } from '../lib/inova-import.js';
-import { pickItems, listPoints, weekStart, weekBonus, REASONS, RECOUNT_DAYS } from '../lib/inova.js';
+import { pickItems, listPoints, weekStart, weekBonus, streakOf, weekDots, REASONS, RECOUNT_DAYS } from '../lib/inova.js';
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_CSV_BYTES, files: 1 } });
@@ -153,6 +153,50 @@ export async function weekBonusFor(db, employeeId, today, settings) {
   };
 }
 
+/**
+ * "Minha semana" na tela de quem tem a contagem guiada: o bônus da semana com um dia por bolinha, a sequência de
+ * listas completas, o que o trabalho dela já resolveu e os bônus do mês. Só totais: nada do estoque do Inova.
+ */
+async function progressFor(db, employeeId, today, settings) {
+  if (!(await hasInovaTask(db, employeeId))) return null;
+  const lists = await db.all(
+    `SELECT date, COUNT(*) AS total, COUNT(counted_qty) AS counted FROM inova_counts
+     WHERE user_id = ? GROUP BY date ORDER BY date`,
+    [employeeId],
+  );
+  const current = await bonusOfWeek(db, employeeId, today, settings);
+  const impact = await db.get(
+    `SELECT COUNT(counted_qty) AS counted,
+            SUM(CASE WHEN counted_qty IS NOT NULL AND (system_stock IS NULL OR counted_qty <> system_stock) THEN 1 ELSE 0 END) AS found,
+            SUM(CASE WHEN counted_qty IS NOT NULL AND resolved_at IS NOT NULL THEN 1 ELSE 0 END) AS fixed
+     FROM inova_counts WHERE user_id = ?`,
+    [employeeId],
+  );
+  // Últimas 4 semanas (a atual e as 3 anteriores) e as semanas do mês: a semana conta no mês em que começa.
+  const thisWeek = weekStart(today);
+  const recent = [];
+  for (let i = 3; i >= 0; i--) {
+    const w = i === 0 ? current : await bonusOfWeek(db, employeeId, addDays(thisWeek, -7 * i), settings);
+    recent.push({ from: w.from, points: w.points, achieved: w.achieved, current: i === 0 });
+  }
+  const month = today.slice(0, 7);
+  let monthWon = 0;
+  for (let w = weekStart(`${month}-01`); w <= thisWeek; w = addDays(w, 7)) {
+    if (w.slice(0, 7) !== month) continue;
+    const b = w === thisWeek ? current : await bonusOfWeek(db, employeeId, w, settings);
+    if (b.achieved) monthWon++;
+  }
+  const todayList = lists.find((l) => l.date === today);
+  return {
+    week: { ...current, days: weekDots(current.from, lists, today) },
+    streak: streakOf(lists.map((l) => ({ date: l.date, full: l.total > 0 && l.counted >= l.total })), today),
+    impact: { counted: impact?.counted ?? 0, found: impact?.found ?? 0, fixed: impact?.fixed ?? 0 },
+    month: { key: month, won: monthWon, value: monthWon * settings.weekBonus.value },
+    recent,
+    today_full: Boolean(todayList && todayList.total > 0 && todayList.counted >= todayList.total),
+  };
+}
+
 function csvCell(value) {
   const s = value == null ? '' : String(value);
   return /[;"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
@@ -201,6 +245,12 @@ export function inovaRouter() {
   router.get('/today', requireRole('employee'), ah(async (req, res) => {
     const db = req.app.locals.db;
     res.json(employeeView(await ensureList(db, req.user, todayKey(req.app.locals.now()))));
+  }));
+
+  router.get('/progress', requireRole('employee'), ah(async (req, res) => {
+    const db = req.app.locals.db;
+    const today = todayKey(req.app.locals.now());
+    res.json({ progress: await progressFor(db, req.user.id, today, await getSettings(db)) });
   }));
 
   const editable = [

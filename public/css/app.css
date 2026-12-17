@@ -411,3 +411,28 @@ a.btn { text-decoration: none; }
 .bonus-line.ok { color: var(--leaf-700); }
 .muted.flush { margin: 2px 0; }
 .coletor-box { border: 1px solid var(--line, #ddd); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+
+/* Minha semana (contagem guiada do Inova) */
+.my-week .goal-msg { margin-top: 0; }
+.mw-bonus p { margin: 8px 0 0; }
+.mw-dots { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 0; margin: 10px 0 4px; }
+.mw-dot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8rem; color: var(--muted-strong); }
+.mw-ball {
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem;
+  background: var(--paper-100); border: 2px solid var(--line); color: var(--muted-strong);
+}
+.mw-dot.full .mw-ball { background: var(--leaf); border-color: var(--leaf-700); color: var(--white); }
+.mw-dot.partial .mw-ball { background: var(--sun); border-color: var(--sun-700); }
+.mw-dot.today .mw-ball { border-color: var(--leaf); border-style: dashed; color: var(--leaf-700); }
+.mw-dot.today .mw-day { font-weight: 800; color: var(--text); }
+.mw-stats span { display: block; font-size: 0.85rem; }
+.mw-month p { margin: 8px 0 4px; }
+.mw-weeks { list-style: none; padding: 0; margin: 0; }
+.mw-weeks li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.mw-weeks li:last-child { border-bottom: 0; }
+.mw-weeks li.won span:last-child { color: var(--ok-text); font-weight: 800; }
+.mw-weeks li.now { font-weight: 700; }
+.mw-stats { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mw-stats div { padding: 8px; }
+.mw-stats span { font-size: 0.78rem; line-height: 1.25; }
+.mw-stats strong { font-size: 1.2rem; }

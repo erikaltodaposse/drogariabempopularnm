@@ -38,6 +38,10 @@ dois funcionários e tarefas com responsável.
   (10 de 15 valem 2/3). O que não bate com o Inova vai para "Para ajustar no Inova", com planilha para baixar e o botão
   "Ajustado no Inova". O app não grava direto no Inova, mas gera o **arquivo de coletor** (`código de barras;quantidade`)
   que o Inventário do Inova importa; depois de importar, "Já importei no Inova" baixa todas de uma vez.
+- **Minha semana.** Na tela de quem tem a contagem guiada, um cartão mostra a semana do bônus (uma bolinha por dia,
+  de segunda a sábado), a sequência de dias com a lista completa e o recorde, quantos produtos já conferiu e quantas
+  diferenças achou (e quantas já foram acertadas no Inova), e os bônus do mês com as últimas 4 semanas. Ao completar
+  a lista do dia, comemora e diz quanto falta para o bônus. Só totais: o estoque do Inova continua fora da tela.
 - **Bônus da semana.** Para quem tem a contagem guiada, o painel mostra a semana (segunda a sábado): ganha o valor
   (padrão R$ 25) quem fizer os pontos da semana (padrão 540, 90% de 6 × 100) e completar a lista em pelo menos
   5 dias. Os três números ficam em Ajustes.

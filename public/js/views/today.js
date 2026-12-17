@@ -5,6 +5,7 @@ import { header } from './layout.js';
 import { compressPhoto } from '../photo.js';
 import { stockCountsSection } from './stock-count.js';
 import { inovaCountSection } from './inova-count.js';
+import { myWeekSection } from './my-week.js';
 
 const AUTO_LABEL = {
   close: 'Marcada ao fechar o dia',
@@ -116,8 +117,14 @@ export function todayView({ user, date, onLogout }) {
   // A lista do Inova também é criada uma vez só, dentro da tarefa de contagem guiada.
   let inova = null;
   function inovaSection() {
-    inova ??= inovaCountSection({ onChange: () => act(() => api.day(date)) });
+    inova ??= inovaCountSection({ onChange: () => { myWeek?.refresh(); return act(() => api.day(date)); } });
     return inova;
+  }
+  // "Minha semana" (bônus, sequência, o que já resolveu): só para quem tem a contagem guiada, só no dia de hoje.
+  let myWeek = null;
+  function myWeekCard() {
+    myWeek ??= myWeekSection();
+    return myWeek.root;
   }
   const error = h('p', { class: 'alert alert-error', role: 'alert', hidden: true });
   const body = h('div', { class: 'container' }, h('p', { class: 'boot' }, 'Carregando o dia…'));
@@ -328,6 +335,7 @@ export function todayView({ user, date, onLogout }) {
       status,
       fileInput,
       shiftCard(),
+      hasInovaTask && state.is_today ? myWeekCard() : null,
       hasCountTask || hasInovaTask ? null : countsSection(false),
       ...day.sections.map((section, i) =>
         h(

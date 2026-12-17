@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { makeApp, MANAGER, employeeAgent, BRUNO, MONDAY } from './helpers.js';
 import { at } from './scenario.js';
-import { parseCsv, readInovaCsv, isControlled, pickItems, listPoints, weekBonus, weekStart } from '../server/lib/inova.js';
+import { parseCsv, readInovaCsv, isControlled, pickItems, listPoints, weekBonus, weekStart, streakOf, weekDots } from '../server/lib/inova.js';
 
 // ---------- Funções puras ----------
 
@@ -68,6 +68,29 @@ test('pontos proporcionais e bônus da semana', () => {
   const missed = weekBonus({ points: 560, fullLists: 4, target: 540, countDays: 5, value: 25 });
   assert.equal(missed.achieved, false);
   assert.equal(missed.lists_left, 1);
+});
+
+test('sequência de listas completas e as bolinhas da semana', () => {
+  const days = [
+    { date: '2026-12-01', full: true },
+    { date: '2026-12-02', full: true },
+    { date: '2026-12-03', full: true },
+    { date: '2026-12-04', full: false },
+    { date: '2026-12-07', full: true }, // fim de semana no meio não quebra: só conta dia que teve lista
+    { date: '2026-12-08', full: true },
+    { date: '2026-12-09', full: false }, // hoje, ainda contando: não quebra
+  ];
+  assert.deepEqual(streakOf(days, '2026-12-09'), { current: 2, best: 3 });
+  assert.deepEqual(streakOf(days, '2026-12-10'), { current: 0, best: 3 }); // ontem ficou incompleta
+  assert.deepEqual(streakOf([], '2026-12-09'), { current: 0, best: 0 });
+
+  const dots = weekDots('2026-12-14', [
+    { date: '2026-12-14', total: 15, counted: 15 },
+    { date: '2026-12-15', total: 15, counted: 9 },
+    { date: '2026-12-17', total: 15, counted: 4 },
+  ], '2026-12-17');
+  assert.deepEqual(dots.map((d) => d.status), ['full', 'partial', 'none', 'today', 'future', 'future']);
+  assert.equal(dots[3].counted, 4);
 });
 
 // ---------- API ----------
@@ -238,6 +261,22 @@ test('contagem guiada: lista às cegas, pontos proporcionais, divergências e b�
   assert.equal(anaBonus.current.value, 25);
   assert.equal(anaBonus.current.achieved, false);
   assert.equal(anaBonus.last.from, '2026-12-07');
+
+  // "Minha semana" na tela da Ana: bolinhas, sequência, o que já resolveu e o mês. Bruno não tem.
+  const prog = (await ana.get('/api/inova/progress').expect(200)).body.progress;
+  assert.deepEqual(prog.week.days.map((d) => d.status), ['none', 'full', 'today', 'future', 'future', 'future']);
+  assert.equal(prog.week.full_lists, 1);
+  assert.deepEqual(prog.streak, { current: 1, best: 1 });
+  assert.equal(prog.impact.counted, list.total);
+  assert.equal(prog.impact.found, 3);
+  assert.equal(prog.impact.fixed, 1 + expected.length);
+  assert.deepEqual(prog.month, { key: '2026-12', won: 0, value: 0 });
+  assert.equal(prog.recent.length, 4);
+  assert.equal(prog.recent.at(-1).current, true);
+  assert.equal(prog.today_full, false);
+  assert.ok(!JSON.stringify(prog).includes('system_stock'));
+  assert.equal((await bruno.get('/api/inova/progress').expect(200)).body.progress, null);
+  await m.get('/api/inova/progress').expect(403);
 
   // Fechado o dia, a lista não muda mais.
   clock.now = at('2026-12-16', '18:00');

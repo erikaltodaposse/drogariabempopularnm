@@ -186,3 +186,42 @@ export function weekBonus({ points, fullLists, target, countDays, value }) {
     value,
   };
 }
+
+/**
+ * Sequência de dias com a lista do Inova completa. `days` = [{ date, full }] em ordem de data, só dias que
+ * tiveram lista (domingo, feriado ou dia sem dados não quebram a sequência). O dia de hoje ainda incompleto
+ * também não quebra: a pessoa ainda pode terminar. `best` = maior sequência já feita.
+ */
+export function streakOf(days, today) {
+  let best = 0;
+  let run = 0;
+  for (const d of days) {
+    if (d.full) best = Math.max(best, ++run);
+    else if (d.date !== today) run = 0;
+  }
+  let current = 0;
+  for (let i = days.length - 1; i >= 0; i--) {
+    const d = days[i];
+    if (d.full) current++;
+    else if (d.date === today) continue;
+    else break;
+  }
+  return { current, best };
+}
+
+/**
+ * Situação de cada dia da semana (segunda a sábado) para as bolinhas da tela: full (lista completa),
+ * partial (contou parte ou nada num dia que já passou), today (hoje, ainda contando), future, none (sem lista).
+ */
+export function weekDots(from, lists, today) {
+  const byDate = new Map(lists.map((l) => [l.date, l]));
+  return Array.from({ length: 6 }, (_, i) => {
+    const date = addDays(from, i);
+    const l = byDate.get(date);
+    const base = { date, counted: l?.counted ?? 0, total: l?.total ?? 0 };
+    if (l && l.total > 0 && l.counted >= l.total) return { ...base, status: 'full' };
+    if (date === today) return { ...base, status: 'today' };
+    if (date > today) return { ...base, status: 'future' };
+    return { ...base, status: l ? 'partial' : 'none' };
+  });
+}

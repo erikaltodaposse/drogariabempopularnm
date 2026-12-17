@@ -5,18 +5,36 @@
   "installCommand": "npm ci",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "same-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "same-origin"
+        }
       ]
     }
   ],
   "functions": {
-    "api/index.js": { "maxDuration": 15, "includeFiles": "server/**" }
-  }
+    "api/index.js": {
+      "maxDuration": 15,
+      "includeFiles": "server/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/inova/cron",
+      "schedule": "0 10 * * *"
+    }
+  ]
 }

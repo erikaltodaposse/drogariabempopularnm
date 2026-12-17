@@ -26,6 +26,8 @@ export function createApp({
   trustProxy = config.onVercel ? 1 : 'loopback',
   now = () => new Date(),
   painelKey = config.painelKey,
+  // Busca dos CSVs do Inova no Drive: variáveis de ambiente e fetch (os testes trocam os dois).
+  inovaDrive = { env: process.env, fetchImpl: (...args) => fetch(...args) },
 }) {
   if (!sessionSecret || sessionSecret.length < 32) {
     throw new Error('SESSION_SECRET precisa ter pelo menos 32 caracteres.');
@@ -35,6 +37,7 @@ export function createApp({
   app.locals.db = db;
   app.locals.now = now;
   app.locals.photos = photos;
+  app.locals.inovaDrive = inovaDrive;
   app.disable('x-powered-by');
   // Para o limite de tentativas de login ver o IP real: na Vercel o proxy da plataforma reescreve
   // X-Forwarded-For; num servidor próprio, só o proxy local (Caddy) é confiável.

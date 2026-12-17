@@ -21,13 +21,13 @@ export async function freshDb() {
 }
 
 /** App novo com banco temporário já semeado. `clock.now` pode ser trocado durante o teste. */
-export async function makeApp({ now = MONDAY_15H } = {}) {
+export async function makeApp({ now = MONDAY_15H, inovaDrive = { env: {}, fetchImpl: () => { throw new Error('sem rede nos testes'); } } } = {}) {
   const { db, dir } = await freshDb();
   await seed(db, { MANAGER_EMAIL: MANAGER.email, MANAGER_PASSWORD: MANAGER.password, EMPLOYEE_1_NAME: 'Ana', EMPLOYEE_2_NAME: 'Bruno' });
   const clock = { now };
   const uploadsDir = path.join(dir, 'uploads');
   const app = createApp({
-    db, sessionSecret: SECRET, secureCookies: false, now: () => clock.now, photos: diskPhotoStore(uploadsDir),
+    db, sessionSecret: SECRET, secureCookies: false, now: () => clock.now, photos: diskPhotoStore(uploadsDir), inovaDrive,
   });
   return { app, db, clock, uploadsDir };
 }

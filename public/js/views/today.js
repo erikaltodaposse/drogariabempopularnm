@@ -319,6 +319,8 @@ export function todayView({ user, date, onLogout }) {
     }
     const { day } = state;
     const hasCountTask = state.stock_count_open && day.sections.some((s) => s.tasks.some((t) => t.auto === 'count'));
+    // Quem tem a contagem guiada do Inova conta só a lista dela: a contagem por partes não aparece à parte.
+    const hasInovaTask = day.sections.some((s) => s.tasks.some((t) => t.auto === 'inova'));
     countPlaced = false;
     fill(
       body,
@@ -326,7 +328,7 @@ export function todayView({ user, date, onLogout }) {
       status,
       fileInput,
       shiftCard(),
-      hasCountTask ? null : countsSection(false),
+      hasCountTask || hasInovaTask ? null : countsSection(false),
       ...day.sections.map((section, i) =>
         h(
           'section',

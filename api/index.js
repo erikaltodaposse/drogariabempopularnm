@@ -4,6 +4,7 @@ import { config } from '../server/config.js';
 import { openDb } from '../server/db.js';
 import { createApp } from '../server/app.js';
 import { seed } from '../server/seed.js';
+import { applyDataFixes } from '../server/lib/data-fixes.js';
 
 let appPromise = null;
 
@@ -13,6 +14,8 @@ function getApp() {
   appPromise ??= openDb().then(async (db) => {
     // Com MANAGER_EMAIL e MANAGER_PASSWORD na Vercel, o seed roda na subida. Ele não sobrescreve nada que já exista.
     if (process.env.MANAGER_EMAIL && process.env.MANAGER_PASSWORD) await seed(db);
+    // Ajustes pedidos pelo Erik no checklist que está no ar (rodam uma vez só). Uma falha não derruba o app.
+    await applyDataFixes(db).catch((err) => console.error(`[ajuste] ${err.message}`));
     return createApp({ db, sessionSecret: config.sessionSecret });
   });
   appPromise.catch(() => { appPromise = null; });

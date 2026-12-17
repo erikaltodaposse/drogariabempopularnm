@@ -29,6 +29,10 @@ dois funcionários e tarefas com responsável.
   anotação. Guarda só o andamento (não as quantidades) e fecha sozinha quando todas as partes estão contadas.
   Em Gestão → Tarefas, marque "É a contagem de estoque" numa tarefa: as partes aparecem dentro dela e ela se marca
   sozinha (com os pontos) quando a pessoa conta uma parte no dia.
+- **Resumo para o painel da Selma.** Com `PAINEL_CHAVE` definida, `GET /api/painel/resumo` devolve o andamento da
+  contagem (partes feitas, última e próxima parte, anotação de onde parou, partes por pessoa, dias úteis parada,
+  previsão de fim), as contagens terminadas e o dia de hoje de cada funcionário com a adesão de 30 dias. Sem PIN,
+  foto ou sessão. É o que o dashboard da Selma lê a cada 15 minutos.
 - **Equipe.** Em Gestão → Ajustes → Funcionários, a gerência troca o nome de cada um e define um PIN
   provisório quando alguém esquece o seu.
 
@@ -85,6 +89,7 @@ Abra `http://localhost:3000`. Para testar no celular, use `http://IP-DA-MAQUINA:
 | `TURSO_AUTH_TOKEN` | na Vercel | Token de acesso ao banco do Turso. |
 | `BLOB_STORE_ID` ou `BLOB_READ_WRITE_TOKEN` | na Vercel | Criadas sozinhas ao conectar um Vercel Blob ao projeto (a primeira usa OIDC). Sem nenhuma, as fotos ficam em `DATA_DIR/uploads`. |
 | `TZ` | não | Use `America/Manaus`. O código já calcula datas nesse fuso de qualquer jeito. |
+| `PAINEL_CHAVE` | não | Liga `GET /api/painel/resumo`, lido pelo painel da Selma (dashboard externo) com a mesma chave em `X-Painel-Chave`. Devolve só números agregados da contagem de estoque e das tarefas do dia. Em branco, a rota responde 503. |
 
 ## Seed
 

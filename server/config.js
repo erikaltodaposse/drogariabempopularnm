@@ -33,4 +33,6 @@ export const config = {
   // Projetos conectados ao Blob por OIDC recebem só o BLOB_STORE_ID; o SDK busca a credencial sozinho.
   blobStoreId: process.env.BLOB_STORE_ID || '',
   onVercel: Boolean(process.env.VERCEL),
+  // Chave que o painel da Selma (dashboard externo) usa para ler /api/painel/resumo. Em branco, a rota fica desligada.
+  painelKey: process.env.PAINEL_CHAVE || '',
 };

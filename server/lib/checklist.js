@@ -17,8 +17,8 @@ export async function getSettings(db) {
     storeName: raw.nome_loja || 'Drogaria Bem Popular',
     weekBonus: {
       value: Number(raw.bonus_semana_valor ?? 25),
-      target: Number(raw.bonus_semana_pontos ?? 540),
-      countDays: Number(raw.bonus_semana_dias_contagem ?? 5),
+      target: Number(raw.bonus_semana_pontos ?? 450),
+      countDays: Number(raw.bonus_semana_dias_contagem ?? 4),
     },
     workdays: (raw.dias_expediente ?? '1,2,3,4,5')
       .split(',')

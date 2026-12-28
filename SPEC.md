@@ -114,7 +114,8 @@ desenvolvimento), frontend em HTML, CSS e JS puros sem build, fotos no Vercel Bl
       em aberto que têm EAN; `POST /api/inova/divergences/resolve-coletor` marca essas como ajustadas. Importar no
       mesmo dia da contagem, porque venda depois de contado muda o estoque.
 18. **Bônus semanal** (17/12, a Selma paga R$ 25 por semana a quem bater a meta): `bonus_semana_valor` (25),
-    `bonus_semana_pontos` (540 = 90% de 6 × 100) e `bonus_semana_dias_contagem` (5 dias com a lista completa). Sem
+    `bonus_semana_pontos` (450 = 90% de 5 × 100) e `bonus_semana_dias_contagem` (4 dias com a lista completa; era 540 e 5 até 28/12,
+    quando cada um passou a trabalhar 5 dias por semana). Sem
     essa trava, daria para pular a contagem um dia e ainda bater 90%. Só aparece para quem tem a tarefa `inova`.
 19. **Busca automática no Drive** (17/12, Erik escolheu a conta de serviço do Google): cron da Vercel às 10h UTC chama
     `GET /api/inova/cron` (protegido por `CRON_SECRET`), que acha os dois CSVs na pasta `INOVA_DRIVE_FOLDER_ID` com a

@@ -71,8 +71,26 @@ async function jaquelineOnlyInovaCount(db, now) {
   return { weekdays: changed };
 }
 
+/**
+ * 28/12/2026, Erik: com 42 horas cada um trabalha 5 dias por semana, e o máximo passa a ser 500 pontos. O bônus
+ * de 540 pontos e 5 listas ficava impossível; passa para 450 (90% de 5 × 100) e 4 listas. O valor não muda.
+ */
+async function weekBonusFiveDays(db, now) {
+  const before = (await getSettings(db)).weekBonus;
+  const values = { bonus_semana_pontos: '450', bonus_semana_dias_contagem: '4' };
+  for (const [key, value] of Object.entries(values)) {
+    await db.run(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      [key, value],
+    );
+  }
+  await logAudit(db, null, 'settings.fix', { fix: 'bonus_semana_5_dias', before, after: values }, now);
+  return { before };
+}
+
 export const DATA_FIXES = [
   { key: 'ajuste_2026_12_17_jaqueline_so_contagem', run: jaquelineOnlyInovaCount },
+  { key: 'ajuste_2026_12_28_bonus_semana_5_dias', run: weekBonusFiveDays },
 ];
 
 /** Roda os ajustes pendentes. Um ajuste que pula (ex.: pessoa não encontrada) tenta de novo na próxima subida. */

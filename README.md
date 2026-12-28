@@ -43,8 +43,8 @@ dois funcionários e tarefas com responsável.
   diferenças achou (e quantas já foram acertadas no Inova), e os bônus do mês com as últimas 4 semanas. Ao completar
   a lista do dia, comemora e diz quanto falta para o bônus. Só totais: o estoque do Inova continua fora da tela.
 - **Bônus da semana.** Para quem tem a contagem guiada, o painel mostra a semana (segunda a sábado): ganha o valor
-  (padrão R$ 25) quem fizer os pontos da semana (padrão 540, 90% de 6 × 100) e completar a lista em pelo menos
-  5 dias. Os três números ficam em Ajustes.
+  (padrão R$ 25) quem fizer os pontos da semana (padrão 450, 90% de 5 × 100) e completar a lista em pelo menos
+  4 dias. Os três números ficam em Ajustes.
 - **Resumo para o painel da Selma.** Com `PAINEL_CHAVE` definida, `GET /api/painel/resumo` devolve o andamento da
   contagem (partes feitas, última e próxima parte, anotação de onde parou, partes por pessoa, dias úteis parada,
   previsão de fim), as contagens terminadas e o dia de hoje de cada funcionário com a adesão de 30 dias. Sem PIN,

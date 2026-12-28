@@ -13,6 +13,7 @@ export const REASONS = {
   falta: 'Faltou para cliente, mas o Inova diz que tem',
   zerado_a: 'Curva A zerado no Inova, com venda recente',
   zerado: 'Zerado no Inova, com venda recente',
+  geral: 'Contagem geral da loja',
 };
 
 /** Lê um CSV do Inova: separador ";", aspas duplas, BOM opcional. Devolve [{ coluna: valor }]. */
@@ -46,10 +47,11 @@ export function parseCsv(text) {
   return rows.slice(1).map((r) => Object.fromEntries(header.map((key, i) => [key, (r[i] ?? '').trim()])));
 }
 
-/** Qual relatório do Inova é: "faltas" (faltas_30d.csv) ou "repor" (estoque_para_repor.csv). */
+/** Qual relatório do Inova é: "faltas" (faltas_30d.csv), "estoque" (estoque_completo.csv) ou "repor" (estoque_para_repor.csv). */
 export function detectKind(rows) {
   const cols = new Set(Object.keys(rows[0] ?? {}));
   if (cols.has('produto') && cols.has('vezes_em_falta')) return 'faltas';
+  if (cols.has('produto') && cols.has('estoque_loja')) return 'estoque';
   if (cols.has('produto') && cols.has('estoque') && cols.has('curva_abc')) return 'repor';
   return null;
 }
@@ -59,6 +61,8 @@ const CONTROLLED_RE = /(^|[\s(/-])(A[123]|B[12]|C[1-5])($|[\s)/-])|344\/98/i;
 export function isControlled(name) {
   return CONTROLLED_RE.test(String(name));
 }
+
+const saleDate = (value) => (/^\d{4}-\d{2}-\d{2}/.test(value ?? '') ? value.slice(0, 10) : null);
 
 function num(value) {
   if (value == null || String(value).trim() === '') return null;
@@ -86,7 +90,7 @@ export function readInovaCsv(text) {
   if (rows.length === 0) return { error: 'O arquivo está vazio.' };
   const kind = detectKind(rows);
   if (!kind) {
-    return { error: 'Não reconheci este arquivo. Envie o estoque_para_repor.csv ou o faltas_30d.csv exportados do Inova.' };
+    return { error: 'Não reconheci este arquivo. Envie o estoque_para_repor.csv, o faltas_30d.csv ou o estoque_completo.csv exportados do Inova.' };
   }
   const items = [];
   const seen = new Set();
@@ -104,9 +108,11 @@ export function readInovaCsv(text) {
         stock: num(r.estoque),
         min_stock: num(r.estoque_minimo_demanda),
         ideal_stock: num(r.estoque_ideal_demanda),
-        last_sale: /^\d{4}-\d{2}-\d{2}/.test(r.ultima_venda ?? '') ? r.ultima_venda.slice(0, 10) : null,
+        last_sale: saleDate(r.ultima_venda),
         price: num(r.preco_venda),
       });
+    } else if (kind === 'estoque') {
+      items.push({ ...base, stock: num(r.estoque_loja), last_sale: saleDate(r.ultima_venda), price: num(r.preco_venda) });
     } else {
       items.push({
         ...base,
@@ -125,11 +131,13 @@ export function readInovaCsv(text) {
  * 1. estoque negativo no Inova (com certeza errado), do mais negativo para o menos;
  * 2. faltou para cliente mas o Inova diz que tem (produto perdido na loja ou número errado);
  * 3. curva A zerado no Inova com venda nos últimos 60 dias;
- * 4. outros zerados com venda nos últimos 60 dias, curva B antes de C.
+ * 4. outros zerados com venda nos últimos 60 dias, curva B antes de C;
+ * 5. o resto da loja (só com o estoque completo importado): produtos com estoque, primeiro os nunca contados,
+ *    depois os contados há mais tempo; dentro disso, curva A, B, C e venda mais recente.
  * Ficam de fora os controlados e quem foi contado há menos de RECOUNT_DAYS dias (`recent` = ids).
- * `items` = linhas de inova_items. Devolve [{ item, reason }].
+ * `lastCount` = Map de id do produto para a data da última contagem. `items` = linhas de inova_items. Devolve [{ item, reason }].
  */
-export function pickItems(items, { recent = new Set(), today, limit = DAILY_ITEMS } = {}) {
+export function pickItems(items, { recent = new Set(), lastCount = new Map(), today, limit = DAILY_ITEMS } = {}) {
   const pool = items.filter((i) => !i.controlled && !recent.has(i.id) && i.stock != null);
   const saleFrom = today ? addDays(today, -60) : null;
   const sold = (i) => Boolean(i.last_sale) && (!saleFrom || i.last_sale >= saleFrom);
@@ -143,6 +151,9 @@ export function pickItems(items, { recent = new Set(), today, limit = DAILY_ITEM
       .sort((a, b) => b.last_sale.localeCompare(a.last_sale) || byName(a, b))],
     ['zerado', pool.filter((i) => i.stock === 0 && i.curve !== 'A' && sold(i))
       .sort((a, b) => (rank[a.curve] ?? 3) - (rank[b.curve] ?? 3) || b.last_sale.localeCompare(a.last_sale) || byName(a, b))],
+    ['geral', pool.filter((i) => i.in_full && i.stock > 0)
+      .sort((a, b) => (lastCount.get(a.id) ?? '').localeCompare(lastCount.get(b.id) ?? '')
+        || (rank[a.curve] ?? 3) - (rank[b.curve] ?? 3) || (b.last_sale ?? '').localeCompare(a.last_sale ?? '') || byName(a, b))],
   ];
   const picked = [];
   const used = new Set();

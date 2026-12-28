@@ -30,10 +30,11 @@ dois funcionários e tarefas com responsável.
   Em Gestão → Tarefas, marque "É a contagem de estoque" numa tarefa: as partes aparecem dentro dela e ela se marca
   sozinha (com os pontos) quando a pessoa conta uma parte no dia.
 - **Contagem guiada do Inova.** Em Gestão → Contagens, a gerência importa os CSVs do Inova Pharma
-  (`estoque_para_repor.csv` e `faltas_30d.csv`, os da pasta do Inova no Drive). Em Gestão → Tarefas, marque
+  (`estoque_para_repor.csv`, `faltas_30d.csv` e `estoque_completo.csv`, os da pasta do Inova no Drive). Em Gestão → Tarefas, marque
   "É a contagem guiada do Inova" na tarefa de quem vai contar. Todo dia essa pessoa recebe 15 produtos, nesta ordem:
   estoque negativo no Inova, faltou para cliente mas o Inova diz que tem, curva A zerado com venda recente, outros
-  zerados com venda recente. Controlados (C1, B1, A3...) ficam de fora, e produto contado há menos de 30 dias não volta.
+  zerados com venda recente e, com o `estoque_completo.csv` importado, o resto da loja (primeiro o que nunca foi
+  contado, depois o contado há mais tempo, sempre curva A antes de B e C). Controlados (C1, B1, A3...) ficam de fora, e produto contado há menos de 30 dias não volta.
   A pessoa digita quanto achou **sem ver o número do sistema**. A tarefa vale os pontos da parte da lista contada
   (10 de 15 valem 2/3). O que não bate com o Inova vai para "Para ajustar no Inova", com planilha para baixar e o botão
   "Ajustado no Inova". O app não grava direto no Inova, mas gera o **arquivo de coletor** (`código de barras;quantidade`)
@@ -61,7 +62,8 @@ dois funcionários e tarefas com responsável.
 
 O Inova deixa `estoque_para_repor.csv` e `faltas_30d.csv` atualizados numa pasta do Google Drive. Com a busca
 configurada, a Vercel chama `/api/inova/cron` todo dia às 10h UTC (6h em Manaus, `crons` no `vercel.json`) e o app
-importa os dois arquivos sozinho. Em Gestão → Contagens aparece o botão "Buscar no Drive agora". A importação à mão
+importa os arquivos sozinho. O `estoque_completo.csv` (colunas `produto;ean;curva_abc;estoque_loja;ultima_venda;preco_venda`)
+é opcional: enquanto não existir na pasta, a busca segue sem ele. Em Gestão → Contagens aparece o botão "Buscar no Drive agora". A importação à mão
 continua funcionando.
 
 Uma vez só, com uma conta de serviço do Google (só o app lê os arquivos):
@@ -78,7 +80,7 @@ Uma vez só, com uma conta de serviço do Google (só o app lê os arquivos):
 6. Refaça o último deploy e teste em Gestão → Contagens → "Buscar no Drive agora".
 
 Sem conta de serviço, também funciona com os dois arquivos compartilhados por link público: cadastre
-`INOVA_REPOR_FILE_ID`, `INOVA_FALTAS_FILE_ID` e `CRON_SECRET`. Quem tiver o link vê o arquivo, por isso o padrão é a
+`INOVA_REPOR_FILE_ID`, `INOVA_FALTAS_FILE_ID`, `INOVA_ESTOQUE_FILE_ID` (opcional) e `CRON_SECRET`. Quem tiver o link vê o arquivo, por isso o padrão é a
 conta de serviço.
 
 ## Requisitos

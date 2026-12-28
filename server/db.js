@@ -252,6 +252,8 @@ const MIGRATIONS = [
   CREATE INDEX idx_inova_counts_day ON inova_counts(user_id, date, position);
   CREATE INDEX idx_inova_counts_item ON inova_counts(item_id, counted_at);
   `,
+  // Estoque completo da loja (estoque_completo.csv): a contagem guiada segue para o resto depois das prioridades.
+  `ALTER TABLE inova_items ADD COLUMN in_full INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 /**

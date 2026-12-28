@@ -104,6 +104,9 @@ desenvolvimento), frontend em HTML, CSS e JS puros sem build, fotos no Vercel Bl
     - 15 produtos por dia (combinado com o Erik). Prioridade: negativo → falta com estoque → curva A zerado com venda
       em 60 dias → outros zerados com venda. Controlados da Portaria 344 saem pelo nome (C1, B1, A3, 344/98).
       Contado há menos de 30 dias não volta.
+    - Estoque completo (28/12, Erik: a contagem começa pelos negativos e depois segue para as outras partes): com o
+      `estoque_completo.csv` importado (migração 9, `inova_items.in_full`), acabadas as prioridades a lista segue pelo
+      resto da loja com estoque: nunca contados primeiro, depois os contados há mais tempo, curva A antes de B e C.
     - Contagem às cegas: a API da funcionária não devolve estoque do sistema nem o motivo.
     - Pontos proporcionais (`round(pontos × contados / total)`), para contar pela metade não valer a tarefa inteira.
     - Importação manual de CSV pela gerência (Fase 1). Ler direto da pasta do Drive fica para a Fase 2.

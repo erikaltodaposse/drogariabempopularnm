@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { h, fill, showError, busy } from '../dom.js';
 import { formatWhen } from '../format.js';
 
-const KIND_LABEL = { repor: 'Estoque para repor', faltas: 'Faltas dos últimos 30 dias' };
+const KIND_LABEL = { repor: 'Estoque para repor', faltas: 'Faltas dos últimos 30 dias', estoque: 'Estoque completo da loja' };
 
 const fmtQty = (n) => (n == null ? '–' : String(Math.round(n * 100) / 100).replace('.', ','));
 const signed = (n) => (n == null ? '–' : `${n > 0 ? '+' : ''}${fmtQty(n)}`);
@@ -22,7 +22,7 @@ export function inovaManager() {
     showError(importError, '');
     showError(importOk, '');
     const files = [...file.files];
-    if (!files.length) return showError(importError, 'Escolha o estoque_para_repor.csv e o faltas_30d.csv.');
+    if (!files.length) return showError(importError, 'Escolha os arquivos do Inova (CSV).');
     const done = [];
     try {
       await busy(send, 'Importando…', async () => {
@@ -65,12 +65,13 @@ export function inovaManager() {
     fill(
       statusCard,
       h('h2', { id: 'inova-title' }, 'Contagem guiada do Inova'),
-      h('p', { class: 'muted' }, 'Quem tem a tarefa "contagem guiada do Inova" recebe 15 produtos por dia, escolhidos nesta ordem: estoque negativo no Inova, faltou para cliente mas o Inova diz que tem, curva A zerado com venda recente. Controlados ficam de fora. A pessoa digita quanto achou sem ver o número do sistema.'),
+      h('p', { class: 'muted' }, 'Quem tem a tarefa "contagem guiada do Inova" recebe 15 produtos por dia, escolhidos nesta ordem: estoque negativo no Inova, faltou para cliente mas o Inova diz que tem, zerado com venda recente e, com o estoque completo importado, o resto da loja. Controlados ficam de fora. A pessoa digita quanto achou sem ver o número do sistema.'),
       s.items.total > 0 && h('div', { class: 'inova-stats' },
         h('div', {}, h('strong', {}, String(s.items.negative)), 'com estoque negativo'),
         h('div', {}, h('strong', {}, String(s.items.shortage_in_stock)), 'faltaram mas o Inova diz que tem'),
-        h('div', {}, h('strong', {}, String(s.items.controlled)), 'controlados (fora da lista)')),
-      h('ul', { class: 'pending-list' }, imp('repor'), imp('faltas')),
+        h('div', {}, h('strong', {}, String(s.items.controlled)), 'controlados (fora da lista)'),
+        s.items.full > 0 && h('div', {}, h('strong', {}, String(s.items.full)), 'com estoque na loja toda')),
+      h('ul', { class: 'pending-list' }, imp('repor'), imp('faltas'), imp('estoque')),
       s.today.length > 0 && h('div', { class: 'mt' },
         h('h3', { class: 'sub-title' }, 'Listas de hoje'),
         h('ul', { class: 'pending-list' }, s.today.map((t) => h('li', {},
@@ -78,13 +79,13 @@ export function inovaManager() {
           `${t.counted} de ${t.total} contados`,
           t.diverged ? ` · ${t.diverged} ${t.diverged === 1 ? 'diferença' : 'diferenças'}` : '')))),
       s.drive.configured
-        ? h('p', { class: 'count-next' }, h('strong', {}, 'Busca automática ligada: '), 'o app busca os dois arquivos na pasta do Inova no Drive todo dia às 6h.')
+        ? h('p', { class: 'count-next' }, h('strong', {}, 'Busca automática ligada: '), 'o app busca os arquivos na pasta do Inova no Drive todo dia às 6h.')
         : h('p', { class: 'muted' }, 'Busca automática no Drive desligada. Enquanto isso, importe os arquivos abaixo.'),
       s.drive.configured && syncBtn,
       h('div', { class: 'field mt' },
         h('label', { for: file.id }, s.drive.configured ? 'Ou importe à mão (CSV)' : 'Arquivos do Inova (CSV)'),
         file,
-        h('p', { class: 'field-hint' }, 'Use os arquivos estoque_para_repor.csv e faltas_30d.csv da pasta do Inova no Drive. Pode escolher os dois de uma vez.')),
+        h('p', { class: 'field-hint' }, 'Use os arquivos estoque_para_repor.csv, faltas_30d.csv e estoque_completo.csv da pasta do Inova no Drive. Pode escolher todos de uma vez.')),
       importError,
       importOk,
       send,

@@ -257,7 +257,7 @@ test('contagem guiada: lista às cegas, pontos proporcionais, divergências e b�
   assert.equal(team.find((x) => x.employee.name === 'Bruno').week_bonus, null);
   assert.equal(anaBonus.current.from, '2026-12-14');
   assert.equal(anaBonus.current.full_lists, 1);
-  assert.equal(anaBonus.current.target, 540);
+  assert.equal(anaBonus.current.target, 450);
   assert.equal(anaBonus.current.value, 25);
   assert.equal(anaBonus.current.achieved, false);
   assert.equal(anaBonus.last.from, '2026-12-07');
@@ -288,7 +288,7 @@ test('a meta da semana se ajusta em Ajustes', async () => {
   const { app } = await makeApp({ now: at(MONDAY, '10:00') });
   const m = await managerAgent(app);
   let s = (await m.get('/api/manager/settings').expect(200)).body.settings;
-  assert.deepEqual([s.bonus_semana_valor, s.bonus_semana_pontos, s.bonus_semana_dias_contagem], [25, 540, 5]);
+  assert.deepEqual([s.bonus_semana_valor, s.bonus_semana_pontos, s.bonus_semana_dias_contagem], [25, 450, 4]);
   s = (await m.put('/api/manager/settings').send({ bonus_semana_valor: '30,5', bonus_semana_pontos: 570, bonus_semana_dias_contagem: 6 }).expect(200)).body.settings;
   assert.deepEqual([s.bonus_semana_valor, s.bonus_semana_pontos, s.bonus_semana_dias_contagem], [30.5, 570, 6]);
   await m.put('/api/manager/settings').send({ bonus_semana_dias_contagem: 9 }).expect(400);

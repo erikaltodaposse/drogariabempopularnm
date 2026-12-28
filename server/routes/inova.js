@@ -63,7 +63,10 @@ async function ensureList(db, user, today) {
       'SELECT DISTINCT item_id FROM inova_counts WHERE counted_qty IS NOT NULL AND date >= ?',
       [addDays(today, -RECOUNT_DAYS)],
     )).map((r) => r.item_id));
-    const picks = pickItems(items, { recent, today });
+    const lastCount = new Map((await db.all(
+      'SELECT item_id, MAX(date) AS date FROM inova_counts WHERE counted_qty IS NOT NULL GROUP BY item_id',
+    )).map((r) => [r.item_id, r.date]));
+    const picks = pickItems(items, { recent, lastCount, today });
     await db.batch(picks.map(({ item, reason }, position) => [
       'INSERT OR IGNORE INTO inova_counts (user_id, date, item_id, position, reason, system_stock) VALUES (?, ?, ?, ?, ?, ?)',
       [user.id, today, item.id, position, reason, item.stock],
@@ -333,7 +336,7 @@ export function inovaRouter() {
     const db = req.app.locals.db;
     const today = todayKey(req.app.locals.now());
     const imports = {};
-    for (const kind of ['repor', 'faltas']) {
+    for (const kind of ['repor', 'faltas', 'estoque']) {
       imports[kind] = await db.get(
         `SELECT i.rows, i.filename, i.created_at, COALESCE(u.name, 'busca automática') AS created_by FROM inova_imports i
          LEFT JOIN users u ON u.id = i.created_by WHERE i.kind = ? ORDER BY i.id DESC LIMIT 1`,
@@ -356,6 +359,7 @@ export function inovaRouter() {
         negative: await n('stock < 0 AND controlled = 0'),
         shortage_in_stock: await n('in_shortage = 1 AND stock > 0 AND controlled = 0'),
         controlled: await n('controlled = 1'),
+        full: await n('in_full = 1 AND stock > 0 AND controlled = 0'),
       },
       today: lists.map((l) => ({ employee: { id: l.id, name: l.name }, total: l.total, counted: l.counted, diverged: l.diverged })),
     });

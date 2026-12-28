@@ -56,6 +56,47 @@ test('a lista do dia vem por prioridade e pula controlados e quem foi contado h�
   assert.equal(pickItems(items, { today: '2026-12-17', limit: 2 }).length, 2);
 });
 
+test('com o estoque completo, a lista segue para o resto da loja depois das prioridades', () => {
+  const item = (id, extra) => ({ id, name: `P${id}`, curve: null, stock: 5, last_sale: null, in_shortage: 0, shortage_times: 0, controlled: 0, in_full: 1, ...extra });
+  const items = [
+    item(1, { curve: 'C', last_sale: '2026-12-10' }),
+    item(2, { curve: 'A', last_sale: '2026-12-01' }),
+    item(3, { curve: 'A', last_sale: '2026-12-15' }),
+    item(4, { curve: 'A', last_sale: '2026-12-16' }), // já contado: espera os que nunca foram
+    item(5, { curve: 'B', stock: -1 }),
+    item(6, { in_full: 0 }), // saiu do arquivo completo
+    item(7, { controlled: 1 }),
+    item(8, { stock: 0 }), // zerado sem venda não tem o que contar
+    item(9, {}),
+  ];
+  const picked = pickItems(items, { lastCount: new Map([[4, '2026-10-01']]), today: '2026-12-17' });
+  assert.deepEqual(picked.map((p) => [p.item.id, p.reason]), [
+    [5, 'negativo'], [3, 'geral'], [2, 'geral'], [1, 'geral'], [9, 'geral'], [4, 'geral'],
+  ]);
+});
+
+test('importa o estoque completo em blocos, sem apagar o que os outros arquivos trouxeram', async () => {
+  const { app } = await makeApp();
+  const m = await managerAgent(app);
+  await importCsv(m, 'faltas_30d.csv', faltasCsv());
+  const full = (n) => ['"produto";"ean";"curva_abc";"estoque_loja";"ultima_venda";"preco_venda"',
+    '"DORALGINA C/10 COMP";"7896714291000";"B";"57.00";"2026-12-15";"8.50"',
+    ...Array.from({ length: n }, (_, i) => `"ITEM ""${i}""";"${1000000 + i}";"C";"3.00";"";"9.90"`)].join('\n');
+  const res = await importCsv(m, 'estoque_completo.csv', full(1200));
+  assert.equal(res.status, 201);
+  assert.deepEqual(res.body, { kind: 'estoque', rows: 1201 });
+  const db = app.locals.db;
+  const d = await db.get("SELECT * FROM inova_items WHERE item_key = 'ean:7896714291000'");
+  assert.deepEqual([d.stock, d.curve, d.in_shortage, d.shortage_times, d.in_full, d.price], [57, 'B', 1, 1, 1, 8.5]);
+  const plain = await db.get("SELECT * FROM inova_items WHERE item_key = 'ean:1000007'");
+  assert.deepEqual([plain.name, plain.stock, plain.last_sale, plain.controlled], ['ITEM "7"', 3, null, 0]);
+  // No arquivo seguinte, quem não veio sai da contagem geral.
+  await importCsv(m, 'estoque_completo.csv', full(10));
+  const status = (await m.get('/api/inova/status').expect(200)).body;
+  assert.equal(status.items.full, 11);
+  assert.equal(status.imports.estoque.rows, 11);
+});
+
 test('pontos proporcionais e bônus da semana', () => {
   assert.equal(listPoints(40, 15, 15), 40);
   assert.equal(listPoints(40, 10, 15), 27);
@@ -170,7 +211,7 @@ test('contagem guiada: lista às cegas, pontos proporcionais, divergências e b�
   assert.deepEqual(res.body, { kind: 'repor', rows: 23 });
   assert.equal((await importCsv(m, 'faltas_30d.csv', faltasCsv())).body.kind, 'faltas');
   const status = (await m.get('/api/inova/status').expect(200)).body;
-  assert.deepEqual(status.items, { total: 25, negative: 2, shortage_in_stock: 2, controlled: 1 });
+  assert.deepEqual(status.items, { total: 25, negative: 2, shortage_in_stock: 2, controlled: 1, full: 0 });
   assert.equal(status.imports.repor.rows, 23);
 
   // No dia seguinte a Ana abre o app e a lista do dia é montada com os dados importados.

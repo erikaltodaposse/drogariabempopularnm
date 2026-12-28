@@ -75,7 +75,7 @@ test('busca automática com conta de serviço: o cron importa os dois arquivos d
   const status = (await m.get('/api/inova/status').expect(200)).body;
   assert.deepEqual(status.drive, { configured: true, mode: 'conta' });
   assert.equal(status.imports.repor.created_by, 'busca automática');
-  assert.deepEqual(status.items, { total: 3, negative: 2, shortage_in_stock: 1, controlled: 0 });
+  assert.deepEqual(status.items, { total: 3, negative: 2, shortage_in_stock: 1, controlled: 0, full: 0 });
 
   // A gerência também pode buscar na hora.
   const now = (await m.post('/api/inova/sync').expect(200)).body;

@@ -1,16 +1,39 @@
 // Importação dos CSVs do Inova: pela gerência (arquivo enviado) ou direto da pasta do Google Drive, onde o
-// Inova deixa estoque_para_repor.csv e faltas_30d.csv atualizados.
+// Inova deixa estoque_para_repor.csv, faltas_30d.csv e estoque_completo.csv atualizados.
 import crypto from 'node:crypto';
 import { nowISO } from './date.js';
 import { logAudit } from './audit.js';
 import { readInovaCsv } from './inova.js';
 
-export const DRIVE_FILES = { repor: 'estoque_para_repor.csv', faltas: 'faltas_30d.csv' };
+// O estoque completo vem primeiro: os outros dois, mais específicos, completam os dados por cima.
+export const DRIVE_FILES = { estoque: 'estoque_completo.csv', repor: 'estoque_para_repor.csv', faltas: 'faltas_30d.csv' };
+// Se este arquivo ainda não existe na pasta, a busca segue sem ele e sem acusar erro.
+const OPTIONAL = new Set(['estoque']);
+const FLAGS = { repor: 'in_restock', faltas: 'in_shortage', estoque: 'in_full' };
+const FULL_CHUNK = 500;
+
+/** A loja toda são milhares de produtos: grava em blocos, um comando por bloco, para caber no tempo da Vercel. */
+async function importFull(tx, items, at) {
+  for (let from = 0; from < items.length; from += FULL_CHUNK) {
+    const rows = items.slice(from, from + FULL_CHUNK).map((i) => ({ ...i, controlled: i.controlled ? 1 : 0 }));
+    await tx.run(
+      `INSERT INTO inova_items (item_key, ean, name, curve, stock, last_sale, price, in_full, controlled, updated_at)
+       SELECT j.value ->> 'key', j.value ->> 'ean', j.value ->> 'name', j.value ->> 'curve', j.value ->> 'stock',
+              j.value ->> 'last_sale', j.value ->> 'price', 1, j.value ->> 'controlled', ?
+       FROM json_each(?) AS j WHERE true
+       ON CONFLICT(item_key) DO UPDATE SET ean = excluded.ean, name = excluded.name,
+         curve = COALESCE(excluded.curve, inova_items.curve), stock = excluded.stock,
+         last_sale = COALESCE(excluded.last_sale, inova_items.last_sale), price = excluded.price, in_full = 1,
+         controlled = excluded.controlled, updated_at = excluded.updated_at`,
+      [at, JSON.stringify(rows)],
+    );
+  }
+}
 
 /** Grava os produtos de um CSV. Quem não veio no arquivo deixa de estar na lista daquele relatório. */
 export async function importItems(tx, kind, items, at) {
-  const flag = kind === 'repor' ? 'in_restock' : 'in_shortage';
-  await tx.run(`UPDATE inova_items SET ${flag} = 0`);
+  await tx.run(`UPDATE inova_items SET ${FLAGS[kind]} = 0`);
+  if (kind === 'estoque') return importFull(tx, items, at);
   for (const i of items) {
     if (kind === 'repor') {
       await tx.run(
@@ -72,7 +95,11 @@ export function parseServiceAccount(raw) {
 export function driveConfig(env = process.env) {
   const account = parseServiceAccount(env.GOOGLE_SERVICE_ACCOUNT_JSON);
   const folderId = (env.INOVA_DRIVE_FOLDER_ID || '').trim();
-  const ids = { repor: (env.INOVA_REPOR_FILE_ID || '').trim(), faltas: (env.INOVA_FALTAS_FILE_ID || '').trim() };
+  const ids = {
+    repor: (env.INOVA_REPOR_FILE_ID || '').trim(),
+    faltas: (env.INOVA_FALTAS_FILE_ID || '').trim(),
+    estoque: (env.INOVA_ESTOQUE_FILE_ID || '').trim(),
+  };
   if (account && (folderId || ids.repor || ids.faltas)) return { mode: 'conta', account, folderId, ids };
   if (!account && (ids.repor || ids.faltas)) return { mode: 'link', ids };
   return null;
@@ -123,7 +150,7 @@ async function download(cfg, id, token, fetchImpl) {
 }
 
 /**
- * Busca estoque_para_repor.csv e faltas_30d.csv no Drive e importa os dois.
+ * Busca os CSVs do Inova no Drive e importa cada um. O estoque_completo.csv é opcional.
  * Devolve { results: [{ kind, rows } | { file, error }] } ou { error } se nada estiver configurado.
  */
 export async function syncFromDrive(db, { env = process.env, fetchImpl = fetch, now = new Date(), by = null } = {}) {
@@ -140,7 +167,7 @@ export async function syncFromDrive(db, { env = process.env, fetchImpl = fetch, 
     try {
       const id = cfg.ids[kind] || (cfg.mode === 'conta' && cfg.folderId ? await findInFolder(cfg.folderId, name, token, fetchImpl) : null);
       if (!id) {
-        results.push({ file: name, error: 'Arquivo não encontrado na pasta.' });
+        if (!OPTIONAL.has(kind)) results.push({ file: name, error: 'Arquivo não encontrado na pasta.' });
         continue;
       }
       const text = await download(cfg, id, token, fetchImpl);

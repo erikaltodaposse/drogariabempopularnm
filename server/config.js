@@ -35,4 +35,6 @@ export const config = {
   onVercel: Boolean(process.env.VERCEL),
   // Chave que o painel da Selma (dashboard externo) usa para ler /api/painel/resumo. Em branco, a rota fica desligada.
   painelKey: process.env.PAINEL_CHAVE || '',
+  // Endereço do painel, de onde vêm a meta e o vendido do dia (com a mesma chave).
+  painelUrl: process.env.PAINEL_URL || 'https://dashboarddrogariabempopular.vercel.app',
 };

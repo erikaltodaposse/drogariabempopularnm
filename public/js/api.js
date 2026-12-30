@@ -67,6 +67,7 @@ export const api = {
   createCount: (body) => call('POST', '/api/counts', body),
   updateCount: (id, body) => call('PUT', `/api/counts/${id}`, body),
   cancelCount: (id) => call('DELETE', `/api/counts/${id}`),
+  dayGoal: () => call('GET', '/api/metas'),
   inovaToday: () => call('GET', '/api/inova/today'),
   inovaProgress: () => call('GET', '/api/inova/progress'),
   inovaCount: (id, qty) => call('PUT', `/api/inova/today/${id}`, { qty }),

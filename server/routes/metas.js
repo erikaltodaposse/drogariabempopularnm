@@ -3,7 +3,7 @@ import { ah, requireAuth } from '../http.js';
 import { todayKey } from '../lib/date.js';
 import { goalView } from '../lib/metas.js';
 
-/** Meta do mês, para quem está logado. `goal` nulo = sem meta cadastrada ou painel fora do ar. */
+/** Meta do dia, para quem está logado. `goal` nulo = sem meta cadastrada ou painel fora do ar. */
 export function metasRouter({ source }) {
   const router = express.Router();
   router.get('/', requireAuth(), ah(async (req, res) => {

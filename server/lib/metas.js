@@ -1,4 +1,4 @@
-// Meta e supermeta de vendas do mês. Os valores e o vendido vêm do painel da Selma (GET /api/metas, com a mesma
+// Meta e supermeta de vendas do dia. Os valores e o vendido vêm do painel da Selma (GET /api/metas, com a mesma
 // PAINEL_CHAVE que ele usa para ler o Checkpoint): este repositório é público e não guarda faturamento nem metas.
 import { addDays, weekdayOf } from './date.js';
 
@@ -14,36 +14,67 @@ export function openDaysLeft(from) {
   return n;
 }
 
-const level = (m) => (m.vendido >= m.supermeta ? 'supermeta' : m.vendido >= m.meta ? 'meta' : 'nenhuma');
+const level = (sold, meta, supermeta) => (sold >= supermeta ? 'supermeta' : sold >= meta ? 'meta' : 'nenhuma');
+const isOpen = (d) => weekdayOf(d) !== 0 && !CLOSED_DAYS.has(d.slice(5));
 
-/** O que o cartão mostra: o mês de hoje (ou o primeiro que vem, antes de as metas começarem) e os já encerrados. */
+/** Meta do dia: a do mês dividida pelos dias de loja aberta do mês. */
+function dayGoal(m) {
+  const days = openDaysLeft(`${m.mes}-01`);
+  return { goal: Math.round(m.meta / days), super_goal: Math.round(m.supermeta / days) };
+}
+
+/**
+ * O que o cartão mostra: o dia de hoje, a semana dia a dia e o mês só em porcentagem. Os valores do mês em reais
+ * nunca saem daqui: o Erik não quer que os funcionários vejam quanto a loja vende no mês.
+ */
 export function goalView(data, today) {
   const month = today.slice(0, 7);
   const months = [...(data?.meses ?? [])].sort((a, b) => a.mes.localeCompare(b.mes));
   const current = months.find((m) => m.mes === month);
-  const next = months.find((m) => m.mes > month);
-  if (!current && !next) return null;
+  if (!current) {
+    const next = months.find((m) => m.mes > month);
+    return next ? { started: false, month: next.mes, ...dayGoal(next) } : null;
+  }
+
+  const sales = data.dias ?? {};
+  const { goal, super_goal } = dayGoal(current);
+  const sold = sales[today] ?? 0;
+  const reached = level(sold, goal, super_goal);
+  const target = reached === 'nenhuma' ? goal : super_goal;
+
+  const monday = addDays(today, -((weekdayOf(today) + 6) % 7));
+  const week = Array.from({ length: 6 }, (_, i) => {
+    const date = addDays(monday, i);
+    const m = months.find((x) => x.mes === date.slice(0, 7));
+    let status;
+    if (!isOpen(date)) status = 'closed';
+    else if (date > today) status = 'future';
+    else if (!m || (sales[date] == null && date !== today)) status = 'none';
+    else {
+      const g = dayGoal(m);
+      status = level(sales[date] ?? 0, g.goal, g.super_goal);
+      if (status === 'nenhuma') status = date === today ? 'today' : 'missed';
+    }
+    return { date, status };
+  });
+
+  const total = current.vendido ?? 0;
   const history = months
     .filter((m) => m.mes < month && m.vendido != null)
-    .map((m) => ({ month: m.mes, sold: m.vendido, level: level(m) }))
+    .map((m) => ({ month: m.mes, level: level(m.vendido, m.meta, m.supermeta) }))
     .reverse();
-  if (!current) return { started: false, month: next.mes, goal: next.meta, super_goal: next.supermeta, history };
-
-  const sold = current.vendido ?? 0;
-  const reached = level({ ...current, vendido: sold });
-  const target = reached === 'nenhuma' ? current.meta : current.supermeta;
-  const left = Math.max(0, target - sold);
-  const days = openDaysLeft(today);
   return {
     started: true,
+    open: isOpen(today),
     month,
-    goal: current.meta,
-    super_goal: current.supermeta,
+    goal,
+    super_goal,
     sold,
     level: reached,
-    left,
-    days_left: days,
-    per_day: left > 0 && days > 0 ? Math.ceil(left / days) : null,
+    left: Math.max(0, target - sold),
+    week,
+    month_pct: Math.min(100, Math.floor((total / current.meta) * 100)),
+    month_level: level(total, current.meta, current.supermeta),
     updated_at: data.atualizado_em ?? null,
     history,
   };

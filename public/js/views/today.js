@@ -6,7 +6,7 @@ import { compressPhoto } from '../photo.js';
 import { stockCountsSection } from './stock-count.js';
 import { inovaCountSection } from './inova-count.js';
 import { myWeekSection } from './my-week.js';
-import { monthGoalSection } from './month-goal.js';
+import { dayGoalSection } from './day-goal.js';
 
 const AUTO_LABEL = {
   close: 'Marcada ao fechar o dia',
@@ -127,8 +127,8 @@ export function todayView({ user, date, onLogout }) {
     myWeek ??= myWeekSection();
     return myWeek.root;
   }
-  // Meta de vendas do mês: de toda a equipe, criada uma vez só.
-  const monthGoal = monthGoalSection();
+  // Meta de vendas do dia: de toda a equipe, criada uma vez só.
+  const dayGoal = dayGoalSection();
   const error = h('p', { class: 'alert alert-error', role: 'alert', hidden: true });
   const body = h('div', { class: 'container' }, h('p', { class: 'boot' }, 'Carregando o dia…'));
   const root = h(
@@ -324,7 +324,7 @@ export function todayView({ user, date, onLogout }) {
           h('h2', {}, 'Sem expediente hoje'),
           h('p', { class: 'muted' }, 'A loja abre de segunda a sexta. Seu checklist volta no próximo dia útil.'),
         ),
-        monthGoal,
+        dayGoal,
       );
       return;
     }
@@ -339,7 +339,7 @@ export function todayView({ user, date, onLogout }) {
       status,
       fileInput,
       shiftCard(),
-      state.is_today ? monthGoal : null,
+      state.is_today ? dayGoal : null,
       hasInovaTask && state.is_today ? myWeekCard() : null,
       hasCountTask || hasInovaTask ? null : countsSection(false),
       ...day.sections.map((section, i) =>

@@ -28,7 +28,7 @@ export function createApp({
   trustProxy = config.onVercel ? 1 : 'loopback',
   now = () => new Date(),
   painelKey = config.painelKey,
-  // Metas e vendas do mês, lidas do painel da Selma (os testes trocam).
+  // Metas e vendas do dia, lidas do painel da Selma (os testes trocam).
   goals = goalsSource({ url: config.painelUrl, key: painelKey }),
   // Busca dos CSVs do Inova no Drive: variáveis de ambiente e fetch (os testes trocam os dois).
   inovaDrive = { env: process.env, fetchImpl: (...args) => fetch(...args) },

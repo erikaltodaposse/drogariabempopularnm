@@ -437,8 +437,8 @@ a.btn { text-decoration: none; }
 .mw-stats span { font-size: 0.78rem; line-height: 1.25; }
 .mw-stats strong { font-size: 1.2rem; }
 
-/* ---------- Meta do mês ---------- */
-.month-goal .goal-msg { margin-top: 0; }
-.month-goal .big { margin: 8px 0; }
+/* ---------- Meta do dia ---------- */
+.day-goal .goal-msg { margin-top: 0; }
+.day-goal .big { margin: 8px 0; }
 .mg-row p { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 0; }
 .mg-target { margin: 6px 0; }

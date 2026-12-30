@@ -46,6 +46,10 @@ dois funcionários e tarefas com responsável.
 - **Bônus da semana.** Para quem tem a contagem guiada, o painel mostra a semana (segunda a sábado): ganha o valor
   (padrão R$ 25) quem fizer os pontos da semana (padrão 450, 90% de 5 × 100) e completar a lista em pelo menos
   4 dias. Os três números ficam em Ajustes.
+- **Meta do mês.** Na tela de cada funcionário, um cartão mostra o vendido no mês, a meta e a supermeta da loja, quanto
+  falta (e por dia de loja aberta) e se os meses anteriores bateram. Os números vêm do painel da Selma
+  (`GET /api/metas`, com a mesma `PAINEL_CHAVE`; o endereço pode ser trocado em `PAINEL_URL`). Sem resposta do painel,
+  o cartão não aparece.
 - **Resumo para o painel da Selma.** Com `PAINEL_CHAVE` definida, `GET /api/painel/resumo` devolve o andamento da
   contagem (partes feitas, última e próxima parte, anotação de onde parou, partes por pessoa, dias úteis parada,
   previsão de fim), as contagens terminadas e o dia de hoje de cada funcionário com a adesão de 30 dias. Sem PIN,

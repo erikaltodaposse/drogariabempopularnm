@@ -124,6 +124,8 @@ desenvolvimento), frontend em HTML, CSS e JS puros sem build, fotos no Vercel Bl
     `GET /api/inova/cron` (protegido por `CRON_SECRET`), que acha os dois CSVs na pasta `INOVA_DRIVE_FOLDER_ID` com a
     conta de serviço (`GOOGLE_SERVICE_ACCOUNT_JSON`, escopo `drive.readonly`, JWT assinado com `node:crypto`, sem
     dependência nova) e importa. Link público por id de arquivo fica como alternativa. Importação à mão continua.
+20. **Meta do mês** (30/12, pedido do Erik): meta e supermeta de vendas da loja na tela dos funcionários. Os valores ficam
+    no painel da Selma (repositório privado), porque este repositório é público. O prêmio não aparece no app.
 
 ## 6. Pendências
 

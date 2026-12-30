@@ -8,6 +8,8 @@ import { dayRouter } from './routes/day.js';
 import { countsRouter } from './routes/counts.js';
 import { inovaRouter } from './routes/inova.js';
 import { painelRouter } from './routes/painel.js';
+import { metasRouter } from './routes/metas.js';
+import { goalsSource } from './lib/metas.js';
 import { diskPhotoStore, blobPhotoStore } from './lib/photos.js';
 
 /**
@@ -26,6 +28,8 @@ export function createApp({
   trustProxy = config.onVercel ? 1 : 'loopback',
   now = () => new Date(),
   painelKey = config.painelKey,
+  // Metas e vendas do mês, lidas do painel da Selma (os testes trocam).
+  goals = goalsSource({ url: config.painelUrl, key: painelKey }),
   // Busca dos CSVs do Inova no Drive: variáveis de ambiente e fetch (os testes trocam os dois).
   inovaDrive = { env: process.env, fetchImpl: (...args) => fetch(...args) },
 }) {
@@ -58,6 +62,7 @@ export function createApp({
   app.use('/api/counts', countsRouter());
   app.use('/api/inova', inovaRouter());
   app.use('/api/painel', painelRouter({ chave: painelKey }));
+  app.use('/api/metas', metasRouter({ source: goals }));
   app.use('/api', (req, res) => sendError(res, 404, 'not_found', 'Rota não encontrada.'));
 
   app.use(express.static(publicDir, { index: 'index.html' }));
